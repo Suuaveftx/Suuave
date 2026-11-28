@@ -318,6 +318,18 @@ const ProjectPage = ({ search = '' }) => {
                     {project.proposalsCount ?? 0} proposals
                   </p>
                 </div>
+                <button
+                  type='button'
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    router.push(
+                      `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
+                    );
+                  }}
+                  className='mt-4 w-full rounded-full border border-[#035A7A] px-4 py-2.5 text-sm font-semibold text-[#035A7A] hover:bg-[#EAF9FF]'
+                >
+                  View project and apply
+                </button>
               </div>
             </article>
           ))}

@@ -2,11 +2,10 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { useDisclosure } from '@heroui/react';
+import axios from 'axios';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageContainer from '../../../components/layout/PageContainer';
 import BtnProposals from '../../../components/BtnProposals';
-import DeleteConfirmationModal from '../../fashion-designers/my-projects/components/DeleteConfirmationModal';
 import JobDetailsPage from './_components/JobDetailsPage';
 import Budgets from './_components/Budgets';
 import SkillRequirement from './_components/SkillRequirement';
@@ -19,7 +18,7 @@ import {
 } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
-import { useProjectProposalState } from '@/app/projects/selectors/project-selectors';
+import { selectProposalForProject } from '../my-proposals/store/proposal-slice';
 
 const JobDetailsPageContent = () => {
   const router = useRouter();
@@ -27,19 +26,15 @@ const JobDetailsPageContent = () => {
   const projectId = searchParams.get('id');
   const projectQuery = useProject(projectId);
   const saveMutation = useToggleSaveProject();
-  const { activeProposals, proposalActive } = useProjectProposalState();
-  const {
-    isOpen: isWithdrawModalOpen,
-    onOpen: onWithdrawModalOpen,
-    onOpenChange: onWithdrawModalOpenChange,
-  } = useDisclosure();
+  const activeProposal = useAppStore(selectProposalForProject(projectId ?? ''));
 
   const project = projectQuery.data;
-  const proposalSubmitted =
-    Boolean(activeProposals[projectId]) || (!projectId && proposalActive);
+  const proposalSubmitted = Boolean(activeProposal);
   const isSaved = Boolean(project?.isSaved);
 
-  const errorStatus = projectQuery.error?.response?.status;
+  const errorStatus = axios.isAxiosError(projectQuery.error)
+    ? projectQuery.error.response?.status
+    : undefined;
   const isPermissionDenied = errorStatus === 401 || errorStatus === 403;
   const isNotFound = errorStatus === 404 || !projectId;
   const isUnavailable = errorStatus >= 500;
@@ -55,24 +50,15 @@ const JobDetailsPageContent = () => {
   };
 
   const handleViewProposal = () => {
-    router.push('/artist-page/proposal-active');
+    const proposalId = activeProposal?.proposalId || activeProposal?.id;
+    router.push(
+      proposalId
+        ? `/artist-page/proposal-active?proposalId=${encodeURIComponent(proposalId)}`
+        : '/artist-page/my-proposals'
+    );
   };
 
-  const handleWithdrawProposal = () => {
-    onWithdrawModalOpen();
-  };
-
-  const confirmWithdrawProposal = () => {
-    if (projectId) {
-      useAppStore.setState((state) => {
-        const nextProposals = { ...state.activeProposals };
-        delete nextProposals[projectId];
-        return { activeProposals: nextProposals };
-      });
-    } else {
-      useAppStore.setState({ proposalActive: false });
-    }
-  };
+  const handleWithdrawProposal = handleViewProposal;
 
   if (projectQuery.isPending && projectId) {
     return (
@@ -183,14 +169,6 @@ const JobDetailsPageContent = () => {
             </div>
           </div>
 
-          <DeleteConfirmationModal
-            isOpen={isWithdrawModalOpen}
-            onOpenChange={onWithdrawModalOpenChange}
-            onConfirm={confirmWithdrawProposal}
-            title='Withdraw Proposal?'
-            message='Are you sure you want to withdraw your proposal? This action cannot be undone.'
-            confirmButtonText='Yes'
-          />
         </div>
 
         {saveMutation.isError && (
