@@ -2,6 +2,7 @@
 
 import React, { Suspense } from 'react';
 import Link from 'next/link';
+import axios from 'axios';
 import { useDisclosure } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import PageContainer from '../../../components/layout/PageContainer';
@@ -39,7 +40,9 @@ const JobDetailsPageContent = () => {
     Boolean(activeProposals[projectId]) || (!projectId && proposalActive);
   const isSaved = Boolean(project?.isSaved);
 
-  const errorStatus = projectQuery.error?.response?.status;
+  const errorStatus = axios.isAxiosError(projectQuery.error)
+    ? projectQuery.error.response?.status
+    : undefined;
   const isPermissionDenied = errorStatus === 401 || errorStatus === 403;
   const isNotFound = errorStatus === 404 || !projectId;
   const isUnavailable = errorStatus >= 500;
@@ -187,6 +190,7 @@ const JobDetailsPageContent = () => {
             isOpen={isWithdrawModalOpen}
             onOpenChange={onWithdrawModalOpenChange}
             onConfirm={confirmWithdrawProposal}
+            projectTitle={project?.title}
             title='Withdraw Proposal?'
             message='Are you sure you want to withdraw your proposal? This action cannot be undone.'
             confirmButtonText='Yes'
