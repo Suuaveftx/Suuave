@@ -96,7 +96,8 @@ export type AppStore = {
   savedJobs: Array<string | number>;
   toggleSaveJob: (jobId: string | number) => void;
   isJobSaved: (jobId: string | number) => boolean;
-} & DisputeSlice & ProposalSlice;
+} & DisputeSlice &
+  ProposalSlice;
 
 export const useAppStore = create<AppStore>()(
   persist(
@@ -124,6 +125,7 @@ export const useAppStore = create<AppStore>()(
         resetPasswordOTP: state.resetPasswordOTP,
         requestForgotPasswordEmail: state.requestForgotPasswordEmail,
         artistProfileId: state.artistProfileId,
+        activeProposals: state.activeProposals,
         // Hello Team , Persist only the necessary parts of the state that you want to survive page refrewshes or browser restarts. You can add more properties here as needed.
       }),
     }

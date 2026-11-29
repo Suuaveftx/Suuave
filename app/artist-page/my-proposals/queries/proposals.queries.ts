@@ -6,6 +6,7 @@ import {
   updateProposal,
   withdrawProposal,
 } from '../api/proposals';
+import { projectQueryKeys } from '@/app/projects/queries/projects.queries';
 import type {
   ProposalInput,
   ProposalListParams,
@@ -46,8 +47,14 @@ export function useSubmitProposal() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: ProposalInput) => submitProposal(input),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: proposalQueryKeys.lists() }),
+    onSuccess: (_data, input) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: proposalQueryKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() }),
+        queryClient.invalidateQueries({
+          queryKey: projectQueryKeys.detail(input.projectId),
+        }),
+      ]),
   });
 }
 
@@ -75,6 +82,8 @@ export function useWithdrawProposal() {
         queryClient.invalidateQueries({
           queryKey: proposalQueryKeys.detail(proposalId),
         }),
+        queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: projectQueryKeys.details() }),
       ]),
   });
 }

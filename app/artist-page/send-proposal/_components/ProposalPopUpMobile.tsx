@@ -12,7 +12,17 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-const ProposalPopUpMobile = ({ isOpen, onOpen, onOpenChange }) => {
+type ProposalPopUpProps = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  clientName?: string;
+};
+
+const ProposalPopUpMobile = ({
+  isOpen,
+  onOpenChange,
+  clientName = 'the client',
+}: ProposalPopUpProps) => {
   return (
     <>
 
@@ -47,7 +57,7 @@ const ProposalPopUpMobile = ({ isOpen, onOpen, onOpenChange }) => {
                   Proposal Sent!
                 </h1>
                 <p className="text-[#767676] font-normal text-sm">
-                  Your proposal has been sent to Tolu Yola.
+                  Your proposal has been sent to {clientName}.
                 </p>
               </ModalBody>
               <ModalFooter className="w-full flex justify-center">

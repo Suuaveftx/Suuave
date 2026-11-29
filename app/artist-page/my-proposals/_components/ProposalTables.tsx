@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Pagination, useDisclosure } from '@heroui/react';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { useShallow } from 'zustand/react/shallow';
@@ -54,15 +55,47 @@ const ProposalTables = ({
   updated = false,
   withdrawn = false,
 }: ProposalTablesProps) => {
+  const router = useRouter();
   const [page, setPage] = useState(1);
+  const incomingNotice = submitted
+    ? 'submitted'
+    : updated
+      ? 'updated'
+      : withdrawn
+        ? 'withdrawn'
+        : null;
+  const [notice, setNotice] = useState<'submitted' | 'updated' | 'withdrawn' | null>(
+    incomingNotice
+  );
+
+  // Show the message once: take it from the URL, clean the URL so a refresh or
+  // revisit does not bring it back, then hide it after a few seconds.
+  useEffect(() => {
+    if (!incomingNotice) return;
+    setNotice(incomingNotice);
+    router.replace('/artist-page/my-proposals', { scroll: false });
+  }, [incomingNotice, router]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const sort = 'newest' as const;
   const proposalsQuery = useMyProposals({ page, limit: PAGE_SIZE, sort });
   const withdrawMutation = useWithdrawProposal();
   const { removeProposal } = useAppStore(useShallow(selectProposalActions));
   const { isOpen, onOpen, onOpenChange } = useDisclosure();
   const [proposalToDelete, setProposalToDelete] = useState<Proposal | null>(null);
+  // Rows the artist deleted: hidden straight away, like the mock.
+  const [deletedIds, setDeletedIds] = useState<string[]>([]);
 
-  const proposals = proposalsQuery.data?.proposals ?? [];
+  // A deleted proposal is withdrawn on the server (there is no delete endpoint),
+  // so withdrawn proposals are not listed either.
+  const proposals = (proposalsQuery.data?.proposals ?? []).filter(
+    (proposal) =>
+      proposal.status.toLowerCase() !== 'withdrawn' && !deletedIds.includes(proposal.id)
+  );
   const pagination = proposalsQuery.data?.pagination;
   const totalItems =
     pagination?.totalProposals ??
@@ -84,29 +117,31 @@ const ProposalTables = ({
     onOpen();
   };
 
-  // There is no delete endpoint for proposals, so the bin withdraws the proposal.
-  // It then shows as Inactive in the list.
+  // There is no delete endpoint for proposals, so deleting withdraws the proposal
+  // on the server and removes the row from the list.
   const handleConfirmDelete = () => {
     if (!proposalToDelete) return;
     const target = proposalToDelete;
+    setDeletedIds((ids) => [...ids, target.id]);
     withdrawMutation.mutate(target.id, {
       onSuccess: () => {
         if (target.project?.projectId) removeProposal(target.project.projectId);
       },
+      onError: () => setDeletedIds((ids) => ids.filter((id) => id !== target.id)),
     });
     setProposalToDelete(null);
   };
 
   return (
     <div>
-      {(submitted || updated || withdrawn) && (
+      {notice && (
         <p
           role='status'
           className='mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800'
         >
-          {submitted
+          {notice === 'submitted'
             ? 'Your proposal was sent successfully.'
-            : updated
+            : notice === 'updated'
               ? 'Your proposal was updated successfully.'
               : 'Your proposal was withdrawn.'}
         </p>
@@ -184,15 +219,12 @@ const ProposalTables = ({
                     </Link>
 
                     <div className='flex items-center justify-end gap-2'>
-                      <Link
-                        href={proposalHref}
-                        className={statusColors[statusLabel]}
-                      >
+                      <Link href={proposalHref} className={statusColors[statusLabel]}>
                         {statusLabel}
                       </Link>
                       <button
                         type='button'
-                        aria-label={`Withdraw proposal ${proposal.project?.title ?? ''}`.trim()}
+                        aria-label={`Delete proposal ${proposal.project?.title ?? ''}`.trim()}
                         disabled={inactive || withdrawMutation.isPending}
                         onClick={() => openDeleteModal(proposal)}
                         className='text-gray-500 transition-colors hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-gray-500'
@@ -236,9 +268,7 @@ const ProposalTables = ({
         onOpenChange={onOpenChange}
         onConfirm={handleConfirmDelete}
         projectTitle={proposalToDelete?.project?.title}
-        title='Withdraw Proposal?'
-        message={`Are you sure you want to withdraw "${proposalToDelete?.project?.title ?? 'this proposal'}"? This action cannot be undone.`}
-        confirmButtonText='Withdraw'
+        title='Delete Proposal?'
       />
     </div>
   );

@@ -43,7 +43,7 @@ export type ProjectApiModel = {
   postedAt?: string;
   status: ProjectStatus;
   user?: ProjectUser;
-  proposalsCount?: number;
+  proposalsCount: number;
   isSaved?: boolean;
   images?: string[];
   files?: ProjectFile[];

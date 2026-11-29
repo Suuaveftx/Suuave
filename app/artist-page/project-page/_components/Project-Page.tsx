@@ -14,12 +14,16 @@ import {
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { formatProjectTimeline } from '@/app/projects/utils/project-formatters';
 import type { ProjectFilter } from '@/app/projects/types/project-types';
+import { getProposalApiErrorMessage } from '@/app/artist-page/my-proposals/api/proposals';
+import { useMyProposals } from '@/app/artist-page/my-proposals/queries/proposals.queries';
+import { useAppStore } from '@/store';
 
 const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
 ];
 
-const getStatusClassName = (status) => {
+const getStatusClassName = (status, proposalSubmitted) => {
+  if (proposalSubmitted) return 'text-[#035A7A]';
   switch (status) {
     case 'open':
       return 'text-green-700';
@@ -34,7 +38,8 @@ const getStatusClassName = (status) => {
   }
 };
 
-const getStatusLabel = (status) => {
+const getStatusLabel = (status, proposalSubmitted) => {
+  if (proposalSubmitted) return 'Applied';
   if (status === 'open') return 'Active';
   return String(status ?? '').replace(/_/g, ' ');
 };
@@ -54,6 +59,8 @@ const ProjectPage = ({ search = '' }) => {
     filter: isSavedTab ? 'recently' : filter,
     search: search.trim() || undefined,
   });
+  const proposalsQuery = useMyProposals({ page: 1, limit: 50, sort: 'newest' });
+  const activeProposals = useAppStore((state) => state.activeProposals);
   // Every project (all pages) -> used for the Saved tab and the Saved (n) count
   const allProjectsQuery = useAllProjects({ filter: 'recently' });
   const saveMutation = useToggleSaveProject();
@@ -79,9 +86,14 @@ const ProjectPage = ({ search = '' }) => {
   );
 
   const projects = projectsQuery.data?.projects ?? [];
-  const visibleProjects = isSavedTab
-    ? savedPageItems
-    : projects;
+  const appliedProjectIds = new Set([
+    ...Object.keys(activeProposals),
+    ...(proposalsQuery.data?.proposals ?? [])
+      .filter((proposal) => proposal.status.toLowerCase() !== 'withdrawn')
+      .map((proposal) => proposal.project?.projectId ?? proposal.projectId)
+      .filter(Boolean),
+  ]);
+  const visibleProjects = isSavedTab ? savedPageItems : projects;
   const pagination = isSavedTab
     ? {
         currentPage: savedPage,
@@ -215,124 +227,123 @@ const ProjectPage = ({ search = '' }) => {
         </div>
       ) : (
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-          {visibleProjects.map((project) => (
-            <article
-              key={project.projectId}
-              role='link'
-              tabIndex={0}
-              onClick={() =>
-                router.push(
-                  `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                )
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
+          {visibleProjects.map((project) => {
+            const proposalSubmitted = appliedProjectIds.has(project.projectId);
+            const proposalCount = project.proposalsCount;
+            return (
+              <article
+                key={project.projectId}
+                role='link'
+                tabIndex={0}
+                onClick={() =>
                   router.push(
                     `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                  );
+                  )
                 }
-              }}
-              className='relative mt-2 flex min-h-[360px] cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-6 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
-            >
-              <div className='absolute right-4 top-4 flex gap-3'>
-                <button
-                  type='button'
-                  aria-label={`Share ${project.title}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    shareProject(project.projectId, project.title);
-                  }}
-                  className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
-                >
-                  <FaShareAlt />
-                </button>
-                <button
-                  type='button'
-                  aria-label={
-                    project.isSaved ? `Unsave ${project.title}` : `Save ${project.title}`
-                  }
-                  disabled={saveMutation.isPending}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    saveMutation.mutate(project.projectId);
-                  }}
-                  className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100 disabled:opacity-50'
-                >
-                  {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
-                </button>
-              </div>
-              <p className='text-xs leading-4 text-[#878787]'>
-                Job Status:{' '}
-                <span
-                  className={`font-medium capitalize ${getStatusClassName(project.status)}`}
-                >
-                  {getStatusLabel(project.status)}
-                </span>
-              </p>
-              <Link
-                href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
-                className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
-              >
-                <h2 className='mt-2 text-lg font-bold text-[#222222]'>{project.title}</h2>
-              </Link>
-              <p className='mt-1 text-sm text-gray-500'>
-                {project.postedAt ? new Date(project.postedAt).toLocaleDateString() : ''}
-                {project.user?.name ? ` · ${project.user.name}` : ''}
-              </p>
-              <p className='mt-3 text-sm text-[#727272] line-clamp-3'>
-                {project.description}
-              </p>
-              {project.description?.length > 180 && (
-                <span className='mt-1 inline-block text-sm font-semibold text-[#035A7A]'>
-                  Read more
-                </span>
-              )}
-
-              <div className='mt-auto pt-4'>
-                {formatProjectTimeline(project) && (
-                  <p className='mb-3 text-sm text-gray-500'>
-                    Timeframe - {formatProjectTimeline(project)}
-                  </p>
-                )}
-                <div className='flex min-h-[32px] flex-wrap gap-2'>
-                  {(project.skillsRequired ?? []).map((skill) => (
-                    <span
-                      key={skill}
-                      className='rounded-full bg-[#F0F0F0] px-3 py-1 text-sm text-[#767676]'
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-                <div className='mt-4 flex items-center justify-between gap-3'>
-                  <p className='font-semibold text-gray-800'>
-                    Budget:{' '}
-                    {new Intl.NumberFormat(undefined, {
-                      style: 'currency',
-                      currency: project.currency,
-                      maximumFractionDigits: 0,
-                    }).format(project.budget)}
-                  </p>
-                  <p className='text-sm text-gray-500'>
-                    {project.proposalsCount ?? 0} proposals
-                  </p>
-                </div>
-                <button
-                  type='button'
-                  onClick={(event) => {
-                    event.stopPropagation();
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
                     router.push(
                       `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
                     );
-                  }}
-                  className='mt-4 w-full rounded-full border border-[#035A7A] px-4 py-2.5 text-sm font-semibold text-[#035A7A] hover:bg-[#EAF9FF]'
+                  }
+                }}
+                className='relative mt-2 flex min-h-[360px] cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-6 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+              >
+                <div className='absolute right-4 top-4 flex gap-3'>
+                  <button
+                    type='button'
+                    aria-label={`Share ${project.title}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      shareProject(project.projectId, project.title);
+                    }}
+                    className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
+                  >
+                    <FaShareAlt />
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={
+                      project.isSaved
+                        ? `Unsave ${project.title}`
+                        : `Save ${project.title}`
+                    }
+                    disabled={saveMutation.isPending}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      saveMutation.mutate(project.projectId);
+                    }}
+                    className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100 disabled:opacity-50'
+                  >
+                    {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
+                  </button>
+                </div>
+                <p className='text-xs leading-4 text-[#878787]'>
+                  Job Status:{' '}
+                  <span
+                    className={`font-medium capitalize ${getStatusClassName(project.status, proposalSubmitted)}`}
+                  >
+                    {getStatusLabel(project.status, proposalSubmitted)}
+                  </span>
+                </p>
+                <Link
+                  href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
+                  className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
                 >
-                  View project and apply
-                </button>
-              </div>
-            </article>
-          ))}
+                  <h2 className='mt-2 flex flex-wrap items-center gap-2 text-lg font-bold text-[#222222]'>
+                    {project.title}
+                  </h2>
+                </Link>
+                <p className='mt-1 text-sm text-gray-500'>
+                  {project.postedAt
+                    ? new Date(project.postedAt).toLocaleDateString()
+                    : ''}
+                  {project.user?.name ? ` · ${project.user.name}` : ''}
+                </p>
+                <p className='mt-3 text-sm text-[#727272] line-clamp-3'>
+                  {project.description}
+                </p>
+                {project.description?.length > 180 && (
+                  <span className='mt-1 inline-block text-sm font-semibold text-[#035A7A]'>
+                    Read more
+                  </span>
+                )}
+
+                <div className='mt-auto pt-4'>
+                  {formatProjectTimeline(project) && (
+                    <p className='mb-3 text-sm text-gray-500'>
+                      Timeframe - {formatProjectTimeline(project)}
+                    </p>
+                  )}
+                  <div className='flex min-h-[32px] flex-wrap gap-2'>
+                    {(project.skillsRequired ?? []).map((skill) => (
+                      <span
+                        key={skill}
+                        className='rounded-full bg-[#F0F0F0] px-3 py-1 text-sm text-[#767676]'
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                  <div className='mt-4 flex items-center justify-between gap-3'>
+                    <p className='font-semibold text-gray-800'>
+                      Budget:{' '}
+                      {new Intl.NumberFormat(undefined, {
+                        style: 'currency',
+                        currency: project.currency,
+                        maximumFractionDigits: 0,
+                      }).format(project.budget)}
+                    </p>
+                    <p className='text-sm text-gray-500'>
+                      {proposalCount}{' '}
+                      {proposalCount === 1 ? 'proposal' : 'proposals'}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
@@ -366,6 +377,11 @@ const ProjectPage = ({ search = '' }) => {
       {saveMutation.isError && (
         <p role='alert' className='mt-4 text-center text-sm text-red-600'>
           {saveErrorMessage}
+        </p>
+      )}
+      {proposalsQuery.isError && (
+        <p role='alert' className='mt-4 text-center text-sm text-red-600'>
+          {getProposalApiErrorMessage(proposalsQuery.error)}
         </p>
       )}
 
