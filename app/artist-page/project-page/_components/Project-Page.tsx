@@ -79,9 +79,7 @@ const ProjectPage = ({ search = '' }) => {
   );
 
   const projects = projectsQuery.data?.projects ?? [];
-  const visibleProjects = isSavedTab
-    ? savedPageItems
-    : projects;
+  const visibleProjects = isSavedTab ? savedPageItems : projects;
   const pagination = isSavedTab
     ? {
         currentPage: savedPage,
