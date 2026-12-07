@@ -69,9 +69,10 @@ const PostProjectForm = () => {
   const [isUploadingReferences, setIsUploadingReferences] = useState(false);
   const [resetCount, setResetCount] = useState(0); // remounts TagInputs on Cancel
 
-  const { control, handleSubmit, setValue, setError, watch, reset } = useForm<ProjectFormValues>({
-    defaultValues: DEFAULT_VALUES,
-  });
+  const { control, handleSubmit, setValue, setError, watch, reset } =
+    useForm<ProjectFormValues>({
+      defaultValues: DEFAULT_VALUES,
+    });
   const formData = watch();
 
   const isLocked = Boolean(createdProjectId);
@@ -92,7 +93,7 @@ const PostProjectForm = () => {
       designStyles: toList(isApiEditMode ? [] : editProject.style),
       projectBudget: toInputValue(projectToEdit.budget),
       projectTimeframe: isApiEditMode ? '' : toInputValue(projectToEdit.timeframe),
-      projectCurrency: toInputValue(projectToEdit.currency) || 'USD',
+      projectCurrency: toInputValue(projectToEdit.currency) || 'NGN',
       projectStatus: projectToEdit.status || 'open',
     });
   }, [isEditMode, isApiEditMode, apiProject, editProject, reset]);
@@ -336,12 +337,7 @@ const PostProjectForm = () => {
               error={designStyleError}
             />
 
-            <BudgetFields
-              control={control}
-              currency={formData.projectCurrency}
-              currencyDisabled={lockedOrApiEdit}
-              disabled={isLocked}
-            />
+            <BudgetFields control={control} disabled={isLocked} />
 
             {isApiEditMode && (
               <ProjectStatusField control={control} disabled={isLocked} />

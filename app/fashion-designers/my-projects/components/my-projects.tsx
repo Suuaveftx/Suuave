@@ -26,6 +26,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import ProjectsSkeleton from './ProjectsSkeleton';
 
 import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
@@ -75,6 +76,7 @@ const MyProjects = () => {
     isOpen: isDeleteOpen,
     onOpen: onDeleteOpen,
     onOpenChange: onDeleteOpenChange,
+    onClose: onDeleteClose,
   } = useDisclosure();
   const [projectToDelete, setProjectToDelete] = useState(null);
 
@@ -121,7 +123,7 @@ const MyProjects = () => {
     try {
       await deleteProjectMutation.mutateAsync(projectId);
       setActionSuccess('Project deleted successfully.');
-      onDeleteOpenChange(false);
+      onDeleteClose();
       setProjectToDelete(null);
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
@@ -230,11 +232,7 @@ const MyProjects = () => {
                   : getProjectApiErrorMessage(projectsError)}
             </div>
           )}
-          {isProjectsPending && (
-            <p role='status' className='py-12 text-center text-gray-500'>
-              Loading projects...
-            </p>
-          )}
+          {isProjectsPending && <ProjectsSkeleton />}
 
           {/* Projects List */}
           <div className='space-y-4 w-full'>

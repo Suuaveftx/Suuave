@@ -10,7 +10,7 @@ export const DEFAULT_VALUES: ProjectFormValues = {
   projectBudget: '',
   projectTimeframe: '',
   durationType: 'days',
-  projectCurrency: 'USD',
+  projectCurrency: 'NGN',
   projectStatus: 'open',
 };
 
@@ -25,20 +25,90 @@ export const responsiveClasses = {
 };
 
 export const fashionDesignerSkills = [
-  { id: 1, label: 'Sketching', key: 'sketching', description: 'Creating detailed drawings of fashion concepts and designs' },
-  { id: 2, label: 'Pattern Making', key: 'pattern-making', description: 'The process of creating patterns for garments' },
-  { id: 3, label: 'Sewing', key: 'sewing', description: 'The technique of stitching fabric together' },
-  { id: 4, label: 'Textile Knowledge', key: 'textile-knowledge', description: 'Understanding different fabrics' },
-  { id: 5, label: 'Fashion Illustration', key: 'fashion-illustration', description: 'Creating artistic representations of fashion designs' },
-  { id: 6, label: 'CAD (Computer-Aided Design)', key: 'cad', description: 'Using software to create digital fashion designs' },
-  { id: 7, label: 'Trend Analysis', key: 'trend-analysis', description: 'Researching and predicting fashion trends' },
-  { id: 8, label: 'Color Theory', key: 'color-theory', description: 'Understanding how colors interact' },
-  { id: 9, label: 'Fabric Manipulation', key: 'fabric-manipulation', description: 'The technique of altering fabrics' },
-  { id: 10, label: 'Fit and Construction', key: 'fit-construction', description: 'Ensuring garments fit well' },
-  { id: 11, label: 'Sustainability', key: 'sustainability', description: 'Incorporating eco-friendly materials' },
-  { id: 12, label: 'Fashion Marketing', key: 'fashion-marketing', description: 'Promoting fashion designs' },
-  { id: 13, label: 'Fashion Photography', key: 'fashion-photography', description: 'Capturing fashion pieces through photography' },
-  { id: 14, label: 'Brand Development', key: 'brand-development', description: 'Creating and maintaining a fashion brand identity' },
+  {
+    id: 1,
+    label: 'Sketching',
+    key: 'sketching',
+    description: 'Creating detailed drawings of fashion concepts and designs',
+  },
+  {
+    id: 2,
+    label: 'Pattern Making',
+    key: 'pattern-making',
+    description: 'The process of creating patterns for garments',
+  },
+  {
+    id: 3,
+    label: 'Sewing',
+    key: 'sewing',
+    description: 'The technique of stitching fabric together',
+  },
+  {
+    id: 4,
+    label: 'Textile Knowledge',
+    key: 'textile-knowledge',
+    description: 'Understanding different fabrics',
+  },
+  {
+    id: 5,
+    label: 'Fashion Illustration',
+    key: 'fashion-illustration',
+    description: 'Creating artistic representations of fashion designs',
+  },
+  {
+    id: 6,
+    label: 'CAD (Computer-Aided Design)',
+    key: 'cad',
+    description: 'Using software to create digital fashion designs',
+  },
+  {
+    id: 7,
+    label: 'Trend Analysis',
+    key: 'trend-analysis',
+    description: 'Researching and predicting fashion trends',
+  },
+  {
+    id: 8,
+    label: 'Color Theory',
+    key: 'color-theory',
+    description: 'Understanding how colors interact',
+  },
+  {
+    id: 9,
+    label: 'Fabric Manipulation',
+    key: 'fabric-manipulation',
+    description: 'The technique of altering fabrics',
+  },
+  {
+    id: 10,
+    label: 'Fit and Construction',
+    key: 'fit-construction',
+    description: 'Ensuring garments fit well',
+  },
+  {
+    id: 11,
+    label: 'Sustainability',
+    key: 'sustainability',
+    description: 'Incorporating eco-friendly materials',
+  },
+  {
+    id: 12,
+    label: 'Fashion Marketing',
+    key: 'fashion-marketing',
+    description: 'Promoting fashion designs',
+  },
+  {
+    id: 13,
+    label: 'Fashion Photography',
+    key: 'fashion-photography',
+    description: 'Capturing fashion pieces through photography',
+  },
+  {
+    id: 14,
+    label: 'Brand Development',
+    key: 'brand-development',
+    description: 'Creating and maintaining a fashion brand identity',
+  },
 ];
 
 export const designStyles = [
