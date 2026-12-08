@@ -26,6 +26,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import ProjectsSkeleton from './ProjectsSkeleton';
 
 import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
@@ -75,10 +76,23 @@ const MyProjects = () => {
     isOpen: isDeleteOpen,
     onOpen: onDeleteOpen,
     onOpenChange: onDeleteOpenChange,
+    onClose: onDeleteClose,
   } = useDisclosure();
   const [projectToDelete, setProjectToDelete] = useState(null);
 
-  const currentProjects = projectList?.projects ?? [];
+  const serverProjects = projectList?.projects ?? [];
+  // While the debounced server search is still catching up, filter what is already
+  // on screen so results react to every keystroke.
+  const pendingTerm = searchTerm.trim().toLowerCase();
+  const isSearchPending = pendingTerm !== debouncedSearch.toLowerCase();
+  const currentProjects =
+    isSearchPending && pendingTerm
+      ? serverProjects.filter((project) =>
+          [project.title, project.description, ...(project.skillsRequired ?? [])]
+            .filter(Boolean)
+            .some((text) => String(text).toLowerCase().includes(pendingTerm))
+        )
+      : serverProjects;
   const totalPages = projectList?.pagination.totalPages ?? 0;
   const successMessage = !isSuccessMessageVisible
     ? ''
@@ -98,7 +112,7 @@ const MyProjects = () => {
   };
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 200);
     return () => window.clearTimeout(timeoutId);
   }, [searchTerm]);
 
@@ -121,7 +135,7 @@ const MyProjects = () => {
     try {
       await deleteProjectMutation.mutateAsync(projectId);
       setActionSuccess('Project deleted successfully.');
-      onDeleteOpenChange(false);
+      onDeleteClose();
       setProjectToDelete(null);
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
@@ -230,11 +244,7 @@ const MyProjects = () => {
                   : getProjectApiErrorMessage(projectsError)}
             </div>
           )}
-          {isProjectsPending && (
-            <p role='status' className='py-12 text-center text-gray-500'>
-              Loading projects...
-            </p>
-          )}
+          {isProjectsPending && <ProjectsSkeleton />}
 
           {/* Projects List */}
           <div className='space-y-4 w-full'>
@@ -510,11 +520,12 @@ const MyProjects = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && !projectsError && (
+          {/* Stays visible while searching (even with a single page or no matches). */}
+          {!projectsError && !isProjectsPending && (
             <div className='flex justify-center items-center mt-8 mb-20 w-full max-w-[61.25rem] mx-auto'>
               <Pagination
                 showControls
-                total={totalPages}
+                total={Math.max(totalPages, 1)}
                 page={currentPage}
                 onChange={(nextPage) => setCurrentPage(Number(nextPage))}
                 classNames={{

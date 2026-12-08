@@ -12,7 +12,7 @@ import { proposalSlice } from './proposal-slice';
 import { jobSlice } from './job-slice';
 import { disputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { DisputeSlice } from '../app/disputes/slice/dispute-slice';
-import type { Project } from '../app/projects/types/project-types';
+import type { ProjectSlice } from '../app/projects/slice/project-slice';
 import { artistProfileForBrandSlice } from '@/app/fashion-designers/slice/artist-profile-slice';
 
 type Award = {
@@ -77,16 +77,6 @@ export type AppStore = {
   confirmOwnership: boolean;
   setConfirmOwnership: (value: boolean) => void;
 
-  projects: Project[];
-  editProject: Project | null;
-  addProject: (
-    project: Omit<Project, 'id' | 'date' | 'status' | 'proposals' | 'replies' | 'hired'>
-  ) => void;
-  updateProject: (id: number, project: Partial<Project>) => void;
-  deleteProject: (id: number) => void;
-  setEditProject: (project: Project | null) => void;
-  clearEditProject: () => void;
-
   licenses: Record<string, boolean>;
   addLicense: (productId: string | number) => void;
   removeLicense: (productId: string | number) => void;
@@ -100,7 +90,8 @@ export type AppStore = {
   savedJobs: Array<string | number>;
   toggleSaveJob: (jobId: string | number) => void;
   isJobSaved: (jobId: string | number) => boolean;
-} & DisputeSlice;
+} & ProjectSlice &
+  DisputeSlice;
 
 export const useAppStore = create<AppStore>()(
   persist(
@@ -112,7 +103,7 @@ export const useAppStore = create<AppStore>()(
       ...uiSlice(set, get),
       ...awardsSlice(set),
       ...vaultSlice(set),
-      ...projectSlice(set, get),
+      ...projectSlice(set),
       ...licenseSlice(set, get),
       ...proposalSlice(set, get),
       ...jobSlice(set, get),

@@ -21,8 +21,32 @@ export type ProjectDurationType = 'days' | 'weeks' | 'months' | 'years';
 export type ProjectUser = {
   userId?: string;
   name?: string;
+  username?: string;
+  userName?: string;
+  role?: string;
   verified?: boolean;
   avatar?: string;
+  location?: string | null;
+  rating?: number | null;
+  reviewsCount?: number;
+  reviewCount?: number;
+  jobsPosted?: number;
+  artistHired?: number;
+  hire?: number;
+  memberSince?: string;
+  identity?: boolean;
+  identityVerified?: boolean;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  paymentVerified?: boolean;
+  paymentMade?: boolean;
+};
+
+export type ProjectVerification = {
+  identity?: boolean;
+  email?: boolean;
+  phone?: boolean;
+  payment?: boolean;
 };
 
 export type ProjectApiModel = {
@@ -43,6 +67,7 @@ export type ProjectApiModel = {
   postedAt?: string;
   status: ProjectStatus;
   user?: ProjectUser;
+  verification?: ProjectVerification;
   proposalsCount?: number;
   isSaved?: boolean;
   images?: string[];

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { FaBookmark, FaRegBookmark, FaShareAlt } from 'react-icons/fa';
 import { FiPlus } from 'react-icons/fi';
 import {
@@ -12,11 +13,10 @@ import {
 } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { formatProjectTimeline } from '@/app/projects/utils/project-formatters';
+import type { ProjectFilter } from '@/app/projects/types/project-types';
 
-const FILTERS = [
+const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
 ];
 
 const getStatusClassName = (status) => {
@@ -34,15 +34,42 @@ const getStatusClassName = (status) => {
   }
 };
 
+const getStatusLabel = (status) => {
+  if (status === 'open') return 'Active';
+  return String(status ?? '').replace(/_/g, ' ');
+};
+
 const PAGE_SIZE = 10;
+
+const TIME_UNITS: [string, number][] = [
+  ['year', 31536000],
+  ['month', 2592000],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+const timeAgo = (value?: string) => {
+  const date = new Date(value ?? '');
+  if (Number.isNaN(date.getTime())) return '';
+  const seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
+  for (const [name, size] of TIME_UNITS) {
+    if (seconds >= size) {
+      const count = Math.floor(seconds / size);
+      return `Posted ${count} ${name}${count > 1 ? 's' : ''} ago`;
+    }
+  }
+  return 'Posted just now';
+};
 
 const ProjectPage = ({ search = '' }) => {
   const router = useRouter();
-  const [filter, setFilter] = useState('recently');
+  const [filter, setFilter] = useState<ProjectFilter>('recently');
   const [page, setPage] = useState(1);
   const isSavedTab = filter === 'saved';
 
-  // Paged list for the Recently / Open / Closed tabs (limit must be <= 50)
+  // Paged list for the Recently tab (limit must be <= 50)
   const projectsQuery = useProjects({
     page,
     limit: PAGE_SIZE,
@@ -74,13 +101,7 @@ const ProjectPage = ({ search = '' }) => {
   );
 
   const projects = projectsQuery.data?.projects ?? [];
-  const visibleProjects = isSavedTab
-    ? savedPageItems
-    : filter === 'closed'
-      ? projects.filter((project) => ['completed', 'cancelled'].includes(project.status))
-      : filter === 'open'
-        ? projects.filter((project) => project.status === 'open')
-        : projects;
+  const visibleProjects = isSavedTab ? savedPageItems : projects;
   const pagination = isSavedTab
     ? {
         currentPage: savedPage,
@@ -97,7 +118,7 @@ const ProjectPage = ({ search = '' }) => {
     setPage(1);
   }, [search]);
 
-  const changeFilter = (nextFilter) => {
+  const changeFilter = (nextFilter: ProjectFilter) => {
     setFilter(nextFilter);
     setPage(1);
   };
@@ -118,10 +139,14 @@ const ProjectPage = ({ search = '' }) => {
   };
 
   const queryError = activeQuery.error;
-  const statusCode = queryError?.response?.status;
+  const statusCode = axios.isAxiosError(queryError)
+    ? queryError.response?.status
+    : undefined;
   const isPermissionDenied = statusCode === 401 || statusCode === 403;
   const isUnavailable = statusCode >= 500;
-  const saveErrorStatus = saveMutation.error?.response?.status;
+  const saveErrorStatus = axios.isAxiosError(saveMutation.error)
+    ? saveMutation.error.response?.status
+    : undefined;
   const saveErrorMessage =
     saveErrorStatus === 401
       ? 'Please sign in with an artist account to save projects.'
@@ -136,7 +161,7 @@ const ProjectPage = ({ search = '' }) => {
           {[
             ...FILTERS,
             {
-              value: 'saved',
+              value: 'saved' as const,
               label: allProjectsQuery.isSuccess ? `Saved (${savedCount})` : 'Saved',
             },
           ].map(({ value, label }) => (
@@ -156,9 +181,6 @@ const ProjectPage = ({ search = '' }) => {
             </button>
           ))}
         </div>
-        <span className='text-sm text-gray-500'>
-          {pagination ? `${pagination.totalProjects} projects` : ''}
-        </span>
       </div>
 
       {activeQuery.isPending ? (
@@ -228,9 +250,9 @@ const ProjectPage = ({ search = '' }) => {
                   );
                 }
               }}
-              className='relative mt-2 flex min-h-[360px] cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-6 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+              className='relative mt-2 flex cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
             >
-              <div className='absolute right-4 top-4 flex gap-3'>
+              <div className='absolute right-3 top-3 flex gap-1'>
                 <button
                   type='button'
                   aria-label={`Share ${project.title}`}
@@ -258,24 +280,23 @@ const ProjectPage = ({ search = '' }) => {
                 </button>
               </div>
               <p className='text-xs leading-4 text-[#878787]'>
-                Project status:{' '}
+                Job Status:{' '}
                 <span
                   className={`font-medium capitalize ${getStatusClassName(project.status)}`}
                 >
-                  {project.status.replace('_', ' ')}
+                  {getStatusLabel(project.status)}
                 </span>
               </p>
               <Link
                 href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
                 className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
               >
-                <h2 className='mt-2 text-lg font-bold text-[#222222]'>{project.title}</h2>
+                <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
+                  {project.title}
+                </h2>
               </Link>
-              <p className='mt-1 text-sm text-gray-500'>
-                {project.postedAt ? new Date(project.postedAt).toLocaleDateString() : ''}
-                {project.user?.name ? ` · ${project.user.name}` : ''}
-              </p>
-              <p className='mt-3 text-sm text-[#727272] line-clamp-3'>
+              <p className='mt-1 text-sm text-gray-500'>{timeAgo(project.postedAt)}</p>
+              <p className='mt-2 text-sm text-[#727272] line-clamp-3'>
                 {project.description}
               </p>
               {project.description?.length > 180 && (
@@ -284,13 +305,13 @@ const ProjectPage = ({ search = '' }) => {
                 </span>
               )}
 
-              <div className='mt-auto pt-4'>
+              <div className='mt-auto pt-3'>
                 {formatProjectTimeline(project) && (
-                  <p className='mb-3 text-sm text-gray-500'>
+                  <p className='mb-2 text-sm text-gray-500'>
                     Timeframe - {formatProjectTimeline(project)}
                   </p>
                 )}
-                <div className='flex min-h-[32px] flex-wrap gap-2'>
+                <div className='flex flex-wrap gap-2'>
                   {(project.skillsRequired ?? []).map((skill) => (
                     <span
                       key={skill}
@@ -300,7 +321,7 @@ const ProjectPage = ({ search = '' }) => {
                     </span>
                   ))}
                 </div>
-                <div className='mt-4 flex items-center justify-between gap-3'>
+                <div className='mt-3 flex items-center justify-between gap-3'>
                   <p className='font-semibold text-gray-800'>
                     Budget:{' '}
                     {new Intl.NumberFormat(undefined, {
@@ -309,9 +330,7 @@ const ProjectPage = ({ search = '' }) => {
                       maximumFractionDigits: 0,
                     }).format(project.budget)}
                   </p>
-                  <p className='text-sm text-gray-500'>
-                    {project.proposalsCount ?? 0} proposals
-                  </p>
+                  
                 </div>
               </div>
             </article>

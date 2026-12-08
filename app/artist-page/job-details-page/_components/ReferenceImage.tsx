@@ -1,14 +1,13 @@
 'use client';
+import Image from 'next/image';
 import React, { useState } from 'react';
 import { Paperclip } from 'lucide-react';
 
 // Set to false once the images show up.
-const DEBUG_REFERENCES = true;
+const DEBUG_REFERENCES = false;
 
 const IMAGE_EXT = /\.(avif|gif|jpe?g|png|webp)(\?.*)?$/i;
 
-// The backend currently returns a generated Gravatar identicon as a placeholder
-// when a project has no real uploads. It is not a designer upload, so skip it.
 const isPlaceholder = (url) => /gravatar\.com/i.test(url);
 
 const looksLikeFile = (item) =>
@@ -32,17 +31,15 @@ const normalize = (item) => {
   };
 };
 
-// Finds the uploaded files whatever the backend calls the field
-// (files, referenceImages, images, attachments, ...): any array on the
-// project whose items all look like files / image URLs.
+// Finds the uploaded files
 export const collectAttachments = (project) => {
   const items = Object.values(project || {})
-    .filter((value) => Array.isArray(value) && value.length > 0 && value.every(looksLikeFile))
+    .filter(
+      (value) => Array.isArray(value) && value.length > 0 && value.every(looksLikeFile)
+    )
     .flat();
   const seen = new Set();
-  return items
-    .map(normalize)
-    .filter((a) => a && !seen.has(a.url) && seen.add(a.url));
+  return items.map(normalize).filter((a) => a && !seen.has(a.url) && seen.add(a.url));
 };
 
 // One thumbnail. If the browser cannot load the image (blocked by a
@@ -60,22 +57,27 @@ const Thumb = ({ file }) => {
     >
       {failed ? (
         <div className='flex aspect-square w-full flex-col items-center justify-center gap-1 p-3 text-center'>
-          <span className='text-xs font-medium text-[#B42318]'>Image could not be loaded</span>
+          <span className='text-xs font-medium text-[#B42318]'>
+            Image could not be loaded
+          </span>
           <span className='text-xs text-[#035A7A] underline'>Open image</span>
         </div>
       ) : (
-        <img
-          src={file.url}
-          alt={file.name}
-          loading='lazy'
-          referrerPolicy='no-referrer'
-          onError={() => {
-            // eslint-disable-next-line no-console
-            console.warn('[ReferenceImage] image failed to load:', file.url);
-            setFailed(true);
-          }}
-          className='aspect-square w-full object-cover'
-        />
+        <div className='relative aspect-square w-full'>
+          <Image
+            src={file.url}
+            alt={file.name}
+            fill
+            unoptimized
+            sizes='(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, 50vw'
+            referrerPolicy='no-referrer'
+            onError={() => {
+              console.warn('[ReferenceImage] image failed to load:', file.url);
+              setFailed(true);
+            }}
+            className='object-cover'
+          />
+        </div>
       )}
     </a>
   );
@@ -112,8 +114,14 @@ const ReferenceImage = ({ project }) => {
             : 'flex items-center gap-3'
         }
       >
-        <div className={desktop ? 'bg-[#CCE7F2] p-3 rounded-xl' : 'bg-[#E7F3F8] p-2.5 rounded-xl'}>
-          <Paperclip className={desktop ? 'w-6 h-6 text-[#035A7A]' : 'w-5 h-5 text-[#146C94]'} />
+        <div
+          className={
+            desktop ? 'bg-[#CCE7F2] p-3 rounded-xl' : 'bg-[#E7F3F8] p-2.5 rounded-xl'
+          }
+        >
+          <Paperclip
+            className={desktop ? 'w-6 h-6 text-[#035A7A]' : 'w-5 h-5 text-[#146C94]'}
+          />
         </div>
         <span
           className={
