@@ -7,7 +7,6 @@ export interface ProjectFormValues {
   projectTimeframe: string;
   durationType: 'days';
   projectCurrency: string;
-  projectStatus: string;
 }
 
 export interface SelectedProjectFile {

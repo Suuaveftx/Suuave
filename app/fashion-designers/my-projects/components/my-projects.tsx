@@ -28,8 +28,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ProjectsSkeleton from './ProjectsSkeleton';
 
-import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
+import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
+import { formatProjectBudget } from '@/app/projects/utils/project-formatters';
 
 // API status -> the label/colour the template shows ("Active" in green, ...)
 const STATUS_STYLES = {
@@ -45,9 +46,7 @@ const getStatus = (status) =>
     color: 'text-[#767676]',
   };
 
-// The projects API does not return a hired count yet; show "—" until it does
-// (template field name is `hired`).
-const getHiredCount = (project) => project.hiredCount ?? project.hired ?? '0';
+const formatBudget = formatProjectBudget;
 
 const MyProjects = () => {
   const router = useRouter();
@@ -135,10 +134,11 @@ const MyProjects = () => {
     try {
       await deleteProjectMutation.mutateAsync(projectId);
       setActionSuccess('Project deleted successfully.');
-      onDeleteClose();
-      setProjectToDelete(null);
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
+    } finally {
+      onDeleteClose();
+      setProjectToDelete(null);
     }
   };
 
@@ -147,7 +147,9 @@ const MyProjects = () => {
       e.stopPropagation();
     }
     setProjectToDelete(project);
-    onDeleteOpen();
+    // Let the dropdown finish closing first. Opening the modal in the same tick
+    // lets the menu's focus-restore close it again, so "Delete" appeared to do nothing.
+    window.setTimeout(onDeleteOpen, 0);
   };
 
   const handleCardClick = (project) => {
@@ -282,16 +284,6 @@ const MyProjects = () => {
                               </span>
                             </div>
 
-                            {/* Hired badge for desktop */}
-                            <div className='flex gap-2 items-center border border-[#E1E1E1] rounded-full px-4 sm:px-5 py-1.5 bg-white'>
-                              <span className='text-[#767676] font-semibold text-sm sm:text-md'>
-                                {getHiredCount(project)}
-                              </span>
-                              <span className='text-[#767676] text-xs sm:text-sm'>
-                                Hired
-                              </span>
-                            </div>
-
                             <div
                               onClick={(e) => e.stopPropagation()}
                               className='shrink-0'
@@ -360,7 +352,7 @@ const MyProjects = () => {
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Budget :</span>
                             <span className='text-[#767676]'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -460,7 +452,7 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Job Status :</span>
+                            <span className='text-[#767676]'>Status :</span>
                             <span className={getStatus(project.status).color}>
                               {getStatus(project.status).label}
                             </span>
@@ -474,16 +466,9 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Hired</span>
-                            <span className='text-[#222222] font-medium'>
-                              {getHiredCount(project)}
-                            </span>
-                          </div>
-
-                          <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Budget</span>
                             <span className='text-[#222222] font-medium'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -541,6 +526,8 @@ const MyProjects = () => {
           onOpenChange={onDeleteOpenChange}
           onConfirm={() => handleDeleteProject(projectToDelete?.projectId)}
           projectTitle={projectToDelete?.title}
+          closeOnConfirm={false}
+          isConfirming={deleteProjectMutation.isPending}
           confirmButtonText={
             deleteProjectMutation.isPending ? 'Deleting...' : 'Yes, Delete'
           }

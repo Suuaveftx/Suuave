@@ -13,7 +13,12 @@ import { jobSlice } from './job-slice';
 import { disputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { DisputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { ProjectSlice } from '../app/projects/slice/project-slice';
+
 import { artistProfileForBrandSlice } from '@/app/fashion-designers/slice/artist-profile-slice';
+import {
+  savedProjectsSlice,
+  SavedProjectsSlice,
+} from '@/app/projects/slice/saved-projects-slice';
 
 type Award = {
   name: string;
@@ -91,6 +96,7 @@ export type AppStore = {
   toggleSaveJob: (jobId: string | number) => void;
   isJobSaved: (jobId: string | number) => boolean;
 } & ProjectSlice &
+  SavedProjectsSlice &
   DisputeSlice;
 
 export const useAppStore = create<AppStore>()(
@@ -104,6 +110,7 @@ export const useAppStore = create<AppStore>()(
       ...awardsSlice(set),
       ...vaultSlice(set),
       ...projectSlice(set),
+      ...savedProjectsSlice(set),
       ...licenseSlice(set, get),
       ...proposalSlice(set, get),
       ...jobSlice(set, get),
@@ -119,6 +126,8 @@ export const useAppStore = create<AppStore>()(
         resetPasswordOTP: state.resetPasswordOTP,
         requestForgotPasswordEmail: state.requestForgotPasswordEmail,
         artistProfileId: state.artistProfileId,
+        // Survives a refresh so a save/unsave is not wiped while the server list catches up.
+        savedOverrides: state.savedOverrides,
         // Hello Team , Persist only the necessary parts of the state that you want to survive page refrewshes or browser restarts. You can add more properties here as needed.
       }),
     }

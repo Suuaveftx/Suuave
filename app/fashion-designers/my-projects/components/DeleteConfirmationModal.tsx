@@ -19,6 +19,9 @@ interface DeleteConfirmationModalProps {
   title?: string;
   message?: string;
   confirmButtonText?: string;
+  // When false the parent closes the modal (e.g. after the request finishes)
+  closeOnConfirm?: boolean;
+  isConfirming?: boolean;
 }
 
 const DeleteConfirmationModal = ({
@@ -29,6 +32,8 @@ const DeleteConfirmationModal = ({
   title = 'Delete Project?',
   message,
   confirmButtonText = 'Yes, Delete',
+  closeOnConfirm = true,
+  isConfirming = false,
 }: DeleteConfirmationModalProps) => {
   return (
     <Modal
@@ -64,15 +69,17 @@ const DeleteConfirmationModal = ({
             <ModalFooter className='flex gap-3 pt-6 pb-6'>
               <Button
                 variant='flat'
+                isDisabled={isConfirming}
                 onPress={onClose}
                 className='flex-1 bg-[#F0F0F0] text-[#767676] rounded-full font-semibold py-6'
               >
                 Cancel
               </Button>
               <Button
+                isDisabled={isConfirming}
                 onPress={() => {
                   onConfirm();
-                  onClose();
+                  if (closeOnConfirm) onClose();
                 }}
                 className='flex-1 rounded-full font-semibold py-6 shadow-md bg-[radial-gradient(circle,#EAF9FF_19%,#CCE7F2_100%)] text-[#035A7A]'
               >

@@ -47,7 +47,7 @@ const Page = () => {
         <div className='flex justify-center w-full mt-6'>
           <div className='w-full'>
             <SearchBar
-              placeholder='Search Projects'
+              placeholder='Search Jobs'
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

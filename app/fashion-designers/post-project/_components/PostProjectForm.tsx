@@ -20,13 +20,14 @@ import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 
 import { DEFAULT_VALUES, DESIGN_STYLE_LABELS, SKILL_LABELS } from '../_constants';
 import { useFileSelection } from '../_hooks/useFileSelection';
+import { toFixedBudget } from '../_utils/budget';
 import { getSubmissionErrors } from '../_utils/submissionErrors';
 import type { ProjectFormValues } from '../_types';
 import BasicDetailsFields from './BasicDetailsFields';
 import BudgetFields from './BudgetFields';
+import CurrencyField from './CurrencyField';
 import FormActions from './FormActions';
 import FormStatusMessages from './FormStatusMessages';
-import ProjectStatusField from './ProjectStatusField';
 import ReferenceUpload from './ReferenceUpload';
 import TagInput from './TagInput';
 import TimeframeFields from './TimeframeFields';
@@ -95,10 +96,9 @@ const PostProjectForm = () => {
         isApiEditMode ? (apiProject.skillsRequired ?? []) : editProject.skills
       ),
       designStyles: toList(isApiEditMode ? [] : editProject.style),
-      projectBudget: toInputValue(projectToEdit.budget),
+      projectBudget: toFixedBudget(projectToEdit.budget),
       projectTimeframe: isApiEditMode ? '' : toInputValue(projectToEdit.timeframe),
-      projectCurrency: toInputValue(projectToEdit.currency) || 'NGN',
-      projectStatus: projectToEdit.status || 'open',
+      projectCurrency: toInputValue(projectToEdit.currency) || 'USD',
     });
   }, [isEditMode, isApiEditMode, apiProject, editProject, reset]);
 
@@ -146,7 +146,7 @@ const PostProjectForm = () => {
       description: data.projectDetails,
       skills: data.fashionDesignerSkills,
       style: data.designStyles,
-      budget: Number(data.projectBudget),
+      budget: Number(Number(data.projectBudget).toFixed(2)),
       currency: data.projectCurrency,
       timeframe: Number(data.projectTimeframe),
       durationType: 'days' as const,
@@ -161,7 +161,6 @@ const PostProjectForm = () => {
             title: dataToSave.title,
             description: dataToSave.description,
             budget: dataToSave.budget,
-            status: data.projectStatus,
           },
         });
         clearEditProject();
@@ -341,11 +340,9 @@ const PostProjectForm = () => {
               error={designStyleError}
             />
 
-            <BudgetFields control={control} disabled={isLocked} />
+            <CurrencyField control={control} disabled={lockedOrApiEdit} />
 
-            {isApiEditMode && (
-              <ProjectStatusField control={control} disabled={isLocked} />
-            )}
+            <BudgetFields control={control} disabled={isLocked} />
 
             <TimeframeFields
               control={control}

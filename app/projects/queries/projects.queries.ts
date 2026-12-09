@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAppStore } from '@/store';
+
 import {
   createProject,
   deleteProject,
@@ -17,6 +19,7 @@ import type {
   ProjectListParams,
   UpdateProjectRequest,
 } from '../types/project-types';
+import { getActiveSavedOverride } from '../slice/saved-projects-slice';
 
 export const projectQueryKeys = {
   all: ['projects'] as const,
@@ -44,7 +47,10 @@ const MAX_PAGES = 20; // safety cap
  */
 export function useAllProjects(params: Omit<ProjectListParams, 'page' | 'limit'> = {}) {
   return useQuery({
-    queryKey: [...projectQueryKeys.lists(), { ...params, limit: MAX_PAGE_SIZE, scope: 'all' }],
+    queryKey: [
+      ...projectQueryKeys.lists(),
+      { ...params, limit: MAX_PAGE_SIZE, scope: 'all' },
+    ],
     queryFn: async (): Promise<ProjectListResult> => {
       const first = await listProjects({ ...params, page: 1, limit: MAX_PAGE_SIZE });
       const lastPage = Math.min(first.pagination.totalPages, MAX_PAGES);
@@ -150,10 +156,7 @@ export function useDeleteProject() {
     },
     onSettled: (_data, _error, projectId) =>
       Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: projectQueryKeys.lists(),
-          refetchType: 'none',
-        }),
+        queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() }),
         queryClient.removeQueries({ queryKey: projectQueryKeys.detail(projectId) }),
       ]),
   });
@@ -176,13 +179,19 @@ export function useToggleSaveProject() {
       const previousDetail = queryClient.getQueryData<Project>(
         projectQueryKeys.detail(projectId)
       );
+      // What this artist last saved is the truth (the server list can still be stale
+      // after a refresh), so it wins over whatever the cache holds.
+      const { savedOverrides, setSavedOverride } = useAppStore.getState();
+      const previousOverride = savedOverrides[String(projectId)];
       const currentSavedState =
+        getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
         previousDetail?.isSaved ??
         previousLists
           .map(([, data]) => (data as ProjectListResult | undefined)?.projects)
           .flat()
           .find((project) => project?.projectId === projectId)?.isSaved ??
         false;
+      setSavedOverride(projectId, !currentSavedState);
 
       previousLists.forEach(([queryKey, data]) => {
         const projectList = data as ProjectListResult | undefined;
@@ -216,27 +225,28 @@ export function useToggleSaveProject() {
         queryClient.setQueryData<ProjectListResult>(queryKey, {
           ...projectList,
           projects: nextProjects,
-          pagination: isSavedList && nextTotalProjects !== projectList.pagination.totalProjects
-            ? {
-                ...projectList.pagination,
-                totalProjects: nextTotalProjects,
-                totalPages: Math.max(
-                  1,
-                  Math.ceil(nextTotalProjects / projectList.pagination.limit)
-                ),
-              }
-            : projectList.pagination,
+          pagination:
+            isSavedList && nextTotalProjects !== projectList.pagination.totalProjects
+              ? {
+                  ...projectList.pagination,
+                  totalProjects: nextTotalProjects,
+                  totalPages: Math.max(
+                    1,
+                    Math.ceil(nextTotalProjects / projectList.pagination.limit)
+                  ),
+                }
+              : projectList.pagination,
         });
       });
 
       if (previousDetail) {
         queryClient.setQueryData<Project>(projectQueryKeys.detail(projectId), {
           ...previousDetail,
-          isSaved: !previousDetail.isSaved,
+          isSaved: !currentSavedState,
         });
       }
 
-      return { previousLists, previousDetail };
+      return { previousLists, previousDetail, previousOverride };
     },
     onError: (_error, projectId, context) => {
       context?.previousLists?.forEach(([queryKey, data]) => {
@@ -246,8 +256,11 @@ export function useToggleSaveProject() {
         projectQueryKeys.detail(projectId),
         context?.previousDetail
       );
+      useAppStore.getState().restoreSavedOverride(projectId, context?.previousOverride);
     },
     onSuccess: (savedProject, projectId) => {
+      // The server's answer to the toggle is final: remember it across refreshes.
+      useAppStore.getState().setSavedOverride(projectId, savedProject.isSaved);
       const currentLists = queryClient.getQueriesData<ProjectListResult>({
         queryKey: projectQueryKeys.lists(),
       });
@@ -275,8 +288,7 @@ export function useToggleSaveProject() {
               totalPages: Math.max(
                 1,
                 Math.ceil(
-                  Math.max(0, data.pagination.totalProjects - 1) /
-                    data.pagination.limit
+                  Math.max(0, data.pagination.totalProjects - 1) / data.pagination.limit
                 )
               ),
             },
@@ -292,28 +304,43 @@ export function useToggleSaveProject() {
           ),
         });
       });
-      queryClient.setQueryData<Project>(
-        projectQueryKeys.detail(projectId),
-        (data) =>
-          data
-            ? {
-                ...data,
-                isSaved: savedProject.isSaved,
-              }
-            : data
+      queryClient.setQueryData<Project>(projectQueryKeys.detail(projectId), (data) =>
+        data
+          ? {
+              ...data,
+              isSaved: savedProject.isSaved,
+            }
+          : data
       );
     },
-    onSettled: (_data, _error, projectId) =>
-      Promise.all([
+    // On success the cache already holds the server's own answer (see onSuccess), so
+    // we do NOT refetch the lists here: the list endpoint can still return the old
+    // isSaved value for a moment, which made the Saved count jump back (15 -> 14 -> 15
+    // -> 14). We only mark the lists stale so the next visit re-reads them, and refetch
+    // right away just the lists that had no data yet (their load was cancelled in
+    // onMutate). If the save failed we roll back and re-read the real state.
+    onSettled: (_data, error, projectId) => {
+      if (error) {
+        return Promise.all([
+          queryClient.invalidateQueries({ queryKey: projectQueryKeys.lists() }),
+          queryClient.invalidateQueries({ queryKey: projectQueryKeys.detail(projectId) }),
+        ]);
+      }
+      return Promise.all([
         queryClient.invalidateQueries({
           queryKey: projectQueryKeys.lists(),
           refetchType: 'none',
         }),
         queryClient.invalidateQueries({
+          queryKey: projectQueryKeys.lists(),
+          predicate: (query) => query.state.data === undefined,
+        }),
+        queryClient.invalidateQueries({
           queryKey: projectQueryKeys.detail(projectId),
           refetchType: 'none',
         }),
-      ]),
+      ]);
+    },
   });
 }
 

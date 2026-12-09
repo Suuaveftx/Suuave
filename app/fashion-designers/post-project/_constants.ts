@@ -10,12 +10,11 @@ export const DEFAULT_VALUES: ProjectFormValues = {
   projectBudget: '',
   projectTimeframe: '',
   durationType: 'days',
-  projectCurrency: 'NGN',
-  projectStatus: 'open',
+  projectCurrency: 'USD',
 };
 
-export const CURRENCIES = ['USD', 'NGN', 'EUR', 'GBP'];
-export const PROJECT_STATUSES = ['open', 'in_progress', 'completed', 'cancelled'];
+// USD is the only currency projects can be posted in.
+export const CURRENCIES = ['USD'];
 
 export const responsiveClasses = {
   label: 'font-semibold lg:font-bold text-[14px] lg:text-sm text-[#222222] pb-1',

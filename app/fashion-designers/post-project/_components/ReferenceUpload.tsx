@@ -28,7 +28,7 @@ const ReferenceUpload = ({
   return (
     <div className='flex flex-col gap-3'>
       <label className='text-sm font-bold text-[#222222]'>
-        Reference Materials (Optional)
+        Reference Styles (Optional)
       </label>
       <p className='text-xs text-[#767676]'>Each file must be 5 MB or smaller.</p>
       <div className='flex flex-wrap gap-4'>

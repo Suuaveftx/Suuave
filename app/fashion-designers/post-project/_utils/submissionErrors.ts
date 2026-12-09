@@ -9,7 +9,7 @@ const FIELD_MAP: Record<string, [SubmissionField, string]> = {
   description: ['projectDetails', 'Description must be at least 50 characters.'],
   skillsRequired: ['fashionDesignerSkills', 'Add at least one required skill.'],
   designStyle: ['designStyles', 'Add at least one design style.'],
-  budget: ['projectBudget', 'Budget must be at least 1,000.'],
+  budget: ['projectBudget', 'Budget must be at least $1,000.'],
   projectTimeframe: ['projectTimeframe', 'Enter a valid timeframe.'],
   currency: ['projectCurrency', 'Select a currency.'],
 };

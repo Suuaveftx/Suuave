@@ -22,6 +22,10 @@ import {
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
 import { selectProjectProposalState } from '@/app/projects/slice/project-slice';
+import {
+  getActiveSavedOverride,
+  selectSavedOverrides,
+} from '@/app/projects/slice/saved-projects-slice';
 
 const JobDetailsPageContent = () => {
   const router = useRouter();
@@ -41,7 +45,10 @@ const JobDetailsPageContent = () => {
   const project = projectQuery.data;
   const proposalSubmitted =
     Boolean(projectId && activeProposals[projectId]) || (!projectId && proposalActive);
-  const isSaved = Boolean(project?.isSaved);
+  const savedOverrides = useAppStore(selectSavedOverrides);
+  const isSaved =
+    getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
+    Boolean(project?.isSaved);
 
   const errorStatus = axios.isAxiosError(projectQuery.error)
     ? projectQuery.error.response?.status
