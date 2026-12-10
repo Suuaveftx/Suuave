@@ -220,7 +220,7 @@ const Page = () => {
     if (designs.length === 0) {
       return (
         <div className='col-span-full py-20 text-center text-gray-500 text-xl bg-white rounded-lg shadow-md border flex flex-col gap-2 justify-center items-center'>
-          <Info size={40} color='blue' />
+          <Info size={40} className='text-primary-200' />
           <span>
             {debouncedSearch
               ? 'No designs match your search.'
