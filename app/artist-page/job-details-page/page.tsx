@@ -1,50 +1,53 @@
 'use client';
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
+import axios from 'axios';
 import { useDisclosure } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import axios from 'axios';
 import { useShallow } from 'zustand/react/shallow';
 import PageContainer from '../../../components/layout/PageContainer';
 import BtnProposals from '../../../components/BtnProposals';
-import DeleteConfirmationModal from '../../fashion-designers/my-projects/components/DeleteConfirmationModal';
 import JobDetailsPage from './_components/JobDetailsPage';
 import Budgets from './_components/Budgets';
 import SkillRequirement from './_components/SkillRequirement';
 import DesignStyle from './_components/DesignStyle';
 import ReferenceImage from './_components/ReferenceImage';
 import AboutClient from './_components/AboutClient';
+import WithdrawProposalModal from '../my-proposals/_components/WithdrawProposalModal';
 import {
   useProject,
   useToggleSaveProject,
 } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
-import { selectProjectProposalState } from '@/app/projects/slice/project-slice';
 import {
   getActiveSavedOverride,
   selectSavedOverrides,
 } from '@/app/projects/slice/saved-projects-slice';
+import { getProposalApiErrorMessage } from '../my-proposals/api/proposals';
+import { useAppliedProposal } from '../my-proposals/hooks/use-applied-proposal';
+import { useWithdrawProposal } from '../my-proposals/queries/proposals.queries';
+import { selectProposalActions } from '../my-proposals/store/proposal-slice';
+import { canWithdrawProposal } from '../my-proposals/utils/proposal-rules';
 
 const JobDetailsPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const projectId = searchParams?.get('id') ?? null;
+  const projectId = searchParams.get('id');
   const projectQuery = useProject(projectId);
   const saveMutation = useToggleSaveProject();
-  const { activeProposals, proposalActive } = useAppStore(
-    useShallow(selectProjectProposalState)
-  );
-  const {
-    isOpen: isWithdrawModalOpen,
-    onOpen: onWithdrawModalOpen,
-    onOpenChange: onWithdrawModalOpenChange,
-  } = useDisclosure();
+  const { proposal: appliedProposal } = useAppliedProposal(projectId);
+  const withdrawMutation = useWithdrawProposal();
+  const { removeProposal } = useAppStore(useShallow(selectProposalActions));
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  const [withdrawn, setWithdrawn] = useState(false);
 
   const project = projectQuery.data;
-  const proposalSubmitted =
-    Boolean(projectId && activeProposals[projectId]) || (!projectId && proposalActive);
+  const proposalSubmitted = Boolean(appliedProposal);
+  const canWithdraw = appliedProposal
+    ? canWithdrawProposal(appliedProposal.status)
+    : false;
   const savedOverrides = useAppStore(selectSavedOverrides);
   const isSaved =
     getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
@@ -68,23 +71,35 @@ const JobDetailsPageContent = () => {
   };
 
   const handleViewProposal = () => {
-    router.push('/artist-page/proposal-active');
+    router.push(
+      appliedProposal
+        ? `/artist-page/proposal-active?proposalId=${encodeURIComponent(appliedProposal.proposalId)}`
+        : '/artist-page/my-proposals'
+    );
   };
 
   const handleWithdrawProposal = () => {
-    onWithdrawModalOpen();
+    if (!canWithdraw) return;
+    withdrawMutation.reset();
+    onOpen();
   };
 
+  // The modal stays open until the request finishes, so a failure shows the
+  // reason and lets the artist try again.
   const confirmWithdrawProposal = () => {
-    if (projectId) {
-      useAppStore.setState((state) => {
-        const nextProposals = { ...state.activeProposals };
-        delete nextProposals[projectId];
-        return { activeProposals: nextProposals };
-      });
-    } else {
-      useAppStore.setState({ proposalActive: false });
-    }
+    if (!appliedProposal || !projectId) return;
+    withdrawMutation.mutate(appliedProposal.proposalId, {
+      onSuccess: () => {
+        removeProposal(projectId);
+        setWithdrawn(true);
+        onClose();
+      },
+    });
+  };
+
+  const handleModalOpenChange = (open: boolean) => {
+    if (withdrawMutation.isPending || open) return;
+    onClose();
   };
 
   if (projectQuery.isPending && projectId) {
@@ -189,22 +204,32 @@ const JobDetailsPageContent = () => {
                   proposalSubmitted ? 'Withdraw Proposal' : isSaved ? 'Saved' : 'Save Job'
                 }
                 sendText={proposalSubmitted ? 'View Proposal' : 'Send Proposal'}
+                saveDisabled={proposalSubmitted && !canWithdraw}
               />
             </div>
             <div className='lg:mt-[30px]'>
               <AboutClient project={project} />
             </div>
           </div>
-
-          <DeleteConfirmationModal
-            isOpen={isWithdrawModalOpen}
-            onOpenChange={onWithdrawModalOpenChange}
-            onConfirm={confirmWithdrawProposal}
-            title='Withdraw Proposal?'
-            message='Are you sure you want to withdraw your proposal? This action cannot be undone.'
-            confirmButtonText='Yes'
-          />
         </div>
+
+        {withdrawn && (
+          <p
+            role='status'
+            className='mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800'
+          >
+            Your proposal was withdrawn.
+          </p>
+        )}
+
+        {proposalSubmitted && !canWithdraw && (
+          <p
+            role='status'
+            className='mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700'
+          >
+            This proposal can no longer be withdrawn.
+          </p>
+        )}
 
         {saveMutation.isError && (
           <p role='alert' className='mt-4 text-sm text-red-600'>
@@ -219,8 +244,9 @@ const JobDetailsPageContent = () => {
           <>
             <button
               type='button'
+              disabled={!canWithdraw}
               onClick={handleWithdrawProposal}
-              className='flex-1 flex items-center justify-center border-2 border-[#146C94] text-[#146C94] font-bold text-[15px] py-3.5 rounded-full bg-white h-[52px]'
+              className='flex-1 flex items-center justify-center border-2 border-[#146C94] text-[#146C94] font-bold text-[15px] py-3.5 rounded-full bg-white h-[52px] disabled:opacity-50'
             >
               Withdraw Proposal
             </button>
@@ -266,6 +292,19 @@ const JobDetailsPageContent = () => {
           </>
         )}
       </div>
+
+      <WithdrawProposalModal
+        isOpen={isOpen}
+        onOpenChange={handleModalOpenChange}
+        onConfirm={confirmWithdrawProposal}
+        isPending={withdrawMutation.isPending}
+        errorMessage={
+          withdrawMutation.isError
+            ? getProposalApiErrorMessage(withdrawMutation.error)
+            : undefined
+        }
+        projectTitle={project.title}
+      />
     </div>
   );
 };

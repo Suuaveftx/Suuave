@@ -8,7 +8,10 @@ import { awardsSlice } from './awards-slice';
 import { vaultSlice } from './vault-slice';
 import { projectSlice } from '../app/projects/slice/project-slice';
 import { licenseSlice } from './license-slice';
-import { proposalSlice } from './proposal-slice';
+import {
+  proposalSlice,
+  type ProposalSlice,
+} from '../app/artist-page/my-proposals/store/proposal-slice';
 import { jobSlice } from './job-slice';
 import { disputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { DisputeSlice } from '../app/disputes/slice/dispute-slice';
@@ -17,7 +20,7 @@ import type { ProjectSlice } from '../app/projects/slice/project-slice';
 import { artistProfileForBrandSlice } from '@/app/fashion-designers/slice/artist-profile-slice';
 import {
   savedProjectsSlice,
-  SavedProjectsSlice,
+  type SavedProjectsSlice,
 } from '@/app/projects/slice/saved-projects-slice';
 
 type Award = {
@@ -31,8 +34,6 @@ type VaultFile = {
   size: number;
   type: string;
 };
-
-type Proposal = Record<string, unknown>;
 
 export type AppStore = {
   activeCategory: string;
@@ -87,17 +88,13 @@ export type AppStore = {
   removeLicense: (productId: string | number) => void;
   hasLicense: (productId: string | number) => boolean;
 
-  activeProposals: Record<string, Proposal>;
-  proposalActive: boolean;
-  addProposal: (jobId: string | number, proposal: Proposal) => void;
-  clearProposals: () => void;
-
   savedJobs: Array<string | number>;
   toggleSaveJob: (jobId: string | number) => void;
   isJobSaved: (jobId: string | number) => boolean;
 } & ProjectSlice &
   SavedProjectsSlice &
-  DisputeSlice;
+  DisputeSlice &
+  ProposalSlice;
 
 export const useAppStore = create<AppStore>()(
   persist(
@@ -112,7 +109,7 @@ export const useAppStore = create<AppStore>()(
       ...projectSlice(set),
       ...savedProjectsSlice(set),
       ...licenseSlice(set, get),
-      ...proposalSlice(set, get),
+      ...proposalSlice(set),
       ...jobSlice(set, get),
       ...disputeSlice(set),
       ...artistProfileForBrandSlice(set),

@@ -57,7 +57,9 @@ export const projectSlice = (set: ProjectSliceSetter): ProjectSlice => ({
 
   updateProject: (id, updatedProject) =>
     set((state) => ({
-      projects: state.projects.map((p) => (p.id === id ? { ...p, ...updatedProject } : p)),
+      projects: state.projects.map((p) =>
+        p.id === id ? { ...p, ...updatedProject } : p
+      ),
     })),
 
   deleteProject: (id) =>
@@ -87,15 +89,4 @@ export const selectProjectManagement = (state: ProjectSlice) => ({
   deleteProject: state.deleteProject,
   projects: state.projects,
   setEditProject: state.setEditProject,
-});
-
-// Reads the proposal state that the job details page shows next to a project.
-type ProjectProposalState = {
-  activeProposals: Record<string, unknown>;
-  proposalActive: boolean;
-};
-
-export const selectProjectProposalState = (state: ProjectProposalState) => ({
-  activeProposals: state.activeProposals,
-  proposalActive: state.proposalActive,
 });

@@ -25,6 +25,7 @@ import {
   applySavedOverrides,
   selectSavedOverrides,
 } from '@/app/projects/slice/saved-projects-slice';
+import { useAppliedProjectIds } from '../../my-proposals/hooks/use-applied-project-ids';
 
 const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
@@ -134,6 +135,8 @@ const ProjectPage = ({ search = '' }) => {
   // Every project (all pages) -> used for the Saved tab and the Saved (n) count
   const allProjectsQuery = useAllProjects({ filter: 'recently' });
   const saveMutation = useToggleSaveProject();
+  // Projects this artist has already sent a proposal to.
+  const appliedProjectIds = useAppliedProjectIds();
   // Projects whose save/unsave request is still running. Only that project's
   // bookmark ignores extra clicks (the endpoint is a toggle); every other card
   // stays clickable, so saving and unsaving feels instant.
@@ -304,120 +307,128 @@ const ProjectPage = ({ search = '' }) => {
         </div>
       ) : (
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-          {visibleProjects.map((project) => (
-            <article
-              key={project.projectId}
-              role='link'
-              tabIndex={0}
-              onClick={() =>
-                router.push(
-                  `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                )
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
+          {visibleProjects.map((project) => {
+            const applied = appliedProjectIds.has(String(project.projectId));
+
+            return (
+              <article
+                key={project.projectId}
+                role='link'
+                tabIndex={0}
+                onClick={() =>
                   router.push(
                     `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                  );
+                  )
                 }
-              }}
-              className='relative flex h-full cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
-            >
-              <div className='absolute right-3 top-3 flex gap-1'>
-                <button
-                  type='button'
-                  aria-label={`Share ${project.title}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    shareProject(project.projectId, project.title);
-                  }}
-                  className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
-                >
-                  <FaShareAlt />
-                </button>
-                <button
-                  type='button'
-                  aria-label={
-                    project.isSaved ? `Unsave ${project.title}` : `Save ${project.title}`
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    router.push(
+                      `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
+                    );
                   }
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleSave(project.projectId);
-                  }}
-                  className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100'
-                >
-                  {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
-                </button>
-              </div>
-              <p className='text-xs leading-4 text-[#878787]'>
-                Job Status:{' '}
-                <span
-                  className={`font-medium capitalize ${getStatusClassName(project.status)}`}
-                >
-                  {getStatusLabel(project.status)}
-                </span>
-              </p>
-              <Link
-                href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
-                className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+                }}
+                className='relative flex h-full cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
               >
-                <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
-                  {project.title}
-                </h2>
-              </Link>
-              <p className='mt-1 text-sm text-gray-500'>{timeAgo(project.postedAt)}</p>
-              <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
-                {project.description &&
-                project.description.length > DESCRIPTION_PREVIEW_CHARS ? (
-                  <>
-                    {project.description.slice(0, DESCRIPTION_PREVIEW_CHARS).trimEnd()}{' '}
-                    ... <span className='font-medium text-[#3A98BB]'>Read More</span>
-                  </>
-                ) : (
-                  project.description
-                )}
-              </p>
-
-              {!!project.skillsRequired?.length && (
-                <div className='mt-4 flex flex-wrap gap-3'>
-                  {project.skillsRequired.map((skill) => (
-                    <span
-                      key={skill}
-                      className='rounded-full bg-[#F0F0F0] px-5 py-2 text-sm text-[#4B4B4B] lg:text-base'
-                    >
-                      {skill}
-                    </span>
-                  ))}
+                <div className='absolute right-3 top-3 flex gap-1'>
+                  <button
+                    type='button'
+                    aria-label={`Share ${project.title}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      shareProject(project.projectId, project.title);
+                    }}
+                    className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
+                  >
+                    <FaShareAlt />
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={
+                      project.isSaved
+                        ? `Unsave ${project.title}`
+                        : `Save ${project.title}`
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleSave(project.projectId);
+                    }}
+                    className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100'
+                  >
+                    {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
+                  </button>
                 </div>
-              )}
+                <p className='text-xs leading-4 text-[#878787]'>
+                  Job Status:{' '}
+                  <span
+                    className={`font-medium capitalize ${
+                      applied ? 'text-[#035A7A]' : getStatusClassName(project.status)
+                    }`}
+                  >
+                    {applied ? 'Applied' : getStatusLabel(project.status)}
+                  </span>
+                </p>
+                <Link
+                  href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
+                  className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+                >
+                  <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
+                    {project.title}
+                  </h2>
+                </Link>
+                <p className='mt-1 text-sm text-gray-500'>{timeAgo(project.postedAt)}</p>
+                <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
+                  {project.description &&
+                  project.description.length > DESCRIPTION_PREVIEW_CHARS ? (
+                    <>
+                      {project.description.slice(0, DESCRIPTION_PREVIEW_CHARS).trimEnd()}{' '}
+                      ... <span className='font-medium text-[#3A98BB]'>Read More</span>
+                    </>
+                  ) : (
+                    project.description
+                  )}
+                </p>
 
-              {/* Mobile: stacked rows. Desktop: one row, pinned to the bottom of the card. */}
-              <div className='mt-auto flex flex-col gap-3 pt-5 text-sm text-[#6B7280] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:text-base xl:gap-x-10'>
-                <p className='flex items-center gap-2'>
-                  <HiOutlineCash className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Budget</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {formatProjectBudgetWithSymbol(project)}
-                  </span>
-                </p>
-                <p className='flex items-center gap-2'>
-                  <FaRegClock className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Timeframe</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {formatProjectTimeline(project) || '—'}
-                  </span>
-                </p>
-                <p className='flex items-center gap-2'>
-                  <ProposalsIcon className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Proposals</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {project.proposalsCount ?? 0}
-                  </span>
-                </p>
-              </div>
-            </article>
-          ))}
+                {!!project.skillsRequired?.length && (
+                  <div className='mt-4 flex flex-wrap gap-3'>
+                    {project.skillsRequired.map((skill) => (
+                      <span
+                        key={skill}
+                        className='rounded-full bg-[#F0F0F0] px-5 py-2 text-sm text-[#4B4B4B] lg:text-base'
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Mobile: stacked rows. Desktop: one row, pinned to the bottom of the card. */}
+                <div className='mt-auto flex flex-col gap-3 pt-5 text-sm text-[#6B7280] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:text-base xl:gap-x-10'>
+                  <p className='flex items-center gap-2'>
+                    <HiOutlineCash className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Budget</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {formatProjectBudgetWithSymbol(project)}
+                    </span>
+                  </p>
+                  <p className='flex items-center gap-2'>
+                    <FaRegClock className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Timeframe</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {formatProjectTimeline(project) || '—'}
+                    </span>
+                  </p>
+                  <p className='flex items-center gap-2'>
+                    <ProposalsIcon className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Proposals</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {project.proposalsCount ?? 0}
+                    </span>
+                  </p>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
