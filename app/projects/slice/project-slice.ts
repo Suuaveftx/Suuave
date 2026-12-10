@@ -57,7 +57,9 @@ export const projectSlice = (set: ProjectSliceSetter): ProjectSlice => ({
 
   updateProject: (id, updatedProject) =>
     set((state) => ({
-      projects: state.projects.map((p) => (p.id === id ? { ...p, ...updatedProject } : p)),
+      projects: state.projects.map((p) =>
+        p.id === id ? { ...p, ...updatedProject } : p
+      ),
     })),
 
   deleteProject: (id) =>

@@ -28,6 +28,7 @@ import {
   getProjectStatusStyle,
 } from '@/app/projects/utils/project-status';
 import { useAppStore } from '@/store';
+import { useAppliedProjectIds } from '../../my-proposals/hooks/use-applied-project-ids';
 import {
   applySavedOverrides,
   selectSavedOverrides,
@@ -99,6 +100,7 @@ const ProjectPage = ({ search = '' }) => {
   // Every project (all pages) -> used for the Saved tab and the Saved (n) count
   const allProjectsQuery = useAllProjects({ filter: 'recently' });
   const saveMutation = useToggleSaveProject();
+  const appliedProjectIds = useAppliedProjectIds();
   // Projects whose save/unsave request is still running. Only that project's
   // bookmark ignores extra clicks (the endpoint is a toggle); every other card
   // stays clickable, so saving and unsaving feels instant.
@@ -252,7 +254,10 @@ const ProjectPage = ({ search = '' }) => {
         </div>
       ) : (
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-          {visibleProjects.map((project) => (
+          {visibleProjects.map((project) => {
+            const applied = appliedProjectIds.has(String(project.projectId));
+
+            return (
             <article
               key={project.projectId}
               role='link'
@@ -301,9 +306,11 @@ const ProjectPage = ({ search = '' }) => {
               <p className='text-xs leading-4 text-[#878787]'>
                 Job Status:{' '}
                 <span
-                  className={`font-medium capitalize ${getProjectStatusClassName(project.status)}`}
+                  className={`font-medium capitalize ${
+                    applied ? 'text-[#035A7A]' : getProjectStatusClassName(project.status)
+                  }`}
                 >
-                  {getProjectStatusStyle(project.status).label}
+                  {applied ? 'Applied' : getProjectStatusStyle(project.status).label}
                 </span>
               </p>
               <Link
@@ -367,7 +374,8 @@ const ProjectPage = ({ search = '' }) => {
                 </p>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 
