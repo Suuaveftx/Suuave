@@ -644,7 +644,7 @@ const License = () => {
             {/* Hidden File Input */}
             <input
               type='file'
-              accept='image/*'
+              accept='.jpg,.jpeg,.png'
               multiple
               className='hidden'
               id='design-upload'
