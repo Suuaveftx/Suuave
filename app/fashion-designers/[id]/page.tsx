@@ -163,6 +163,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
     setActiveGalleryImageIndex,
     licenses,
     removeLicense,
+    setArtistProfileId,
   } = useAppStore();
 
   const dragControls = useDragControls();
@@ -246,6 +247,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                   .filter(Boolean),
           stats: designDetails.stats,
           artist: {
+            id: artist.id,
             handle: artistName.startsWith('@') ? artistName : `@${artistName}`,
             name: artistName,
             role: 'Fashion Artist',
@@ -681,12 +683,16 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
 
                 <Link
                   href='/artist-page/profile-vistor-view'
+                  onClick={() => setArtistProfileId(product.artist.id)}
                   className='block w-fit mx-auto mb-3'
                 >
                   <Avatar src={product.artist.avatar} className='w-24 h-24 mx-auto' />
                 </Link>
 
-                <Link href='/artist-page/profile-vistor-view'>
+                <Link
+                  href='/artist-page/profile-vistor-view'
+                  onClick={() => setArtistProfileId(product.artist.id)}
+                >
                   <h3 className='font-bold text-[15px] mb-1 text-[#3A98BB] hover:underline'>
                     {product.artist.name}
                   </h3>
@@ -716,6 +722,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                   </div>
                   <Link
                     href='/artist-page/profile-vistor-view?tab=reviews'
+                    onClick={() => setArtistProfileId(product.artist.id)}
                     className='text-[12px] text-[#3A98BB] hover:underline ml-1'
                   >
                     ({product.artist.reviews} Reviews)
@@ -1062,6 +1069,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
 
             <Link
               href='/artist-page/profile-vistor-view'
+              onClick={() => setArtistProfileId(product.artist.id)}
               className='flex items-center gap-[14px]'
             >
               <Avatar
@@ -1095,6 +1103,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                 {Number(product.artist.rating).toFixed(1)} &nbsp;|&nbsp;{' '}
                 <Link
                   href='/artist-page/profile-vistor-view?tab=reviews'
+                  onClick={() => setArtistProfileId(product.artist.id)}
                   className='text-[#3A98BB] hover:underline underline-offset-2'
                 >
                   {product.artist.reviews} Verified reviews

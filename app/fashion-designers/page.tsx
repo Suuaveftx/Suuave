@@ -23,15 +23,15 @@ import FashionDesignerCardsLoader from './_components/studio-page-components/Fas
 import { UserDesignDetailsResponseType } from '../artist-page/license-your-design/types/designs-integration-types';
 
 function getDesigner(design: UserDesignDetailsResponseType) {
-  const artist = design.owner;
+  const artist = design.about_artist || design.owner || design.artist;
 
-  const name = artist ? artist.display_name : design.artist_name;
+  const name = artist?.display_name || design.artist_name || 'Unknown Artist';
   return {
-    id: artist.id,
+    id: artist?.id || '',
     userName: name,
     handle: name.startsWith('@') ? name : `@${name}`,
-    photo: artist ? artist.profile_picture : '',
-    description: artist ? artist.bio : '',
+    photo: artist?.profile_picture || '',
+    description: artist?.bio || '',
     followers: 0,
     following: 0,
   };
@@ -330,9 +330,7 @@ const Page = () => {
         </Tab>
         <Tab
           key='saved'
-          title={
-            <span className='text-[14px] font-medium'>Saved Designs ({savedCount})</span>
-          }
+          title={<span className='text-[14px] font-medium'>Saved ({savedCount})</span>}
         >
           <div className='mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6'>
             {renderResults(savedQuery, savedDesigns, true)}

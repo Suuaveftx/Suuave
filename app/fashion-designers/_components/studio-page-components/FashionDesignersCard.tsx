@@ -209,6 +209,7 @@ const FashionDesignersCard = ({
         </div>
         <Link
           href='/artist-page/profile-vistor-view'
+          onClick={() => setArtistProfileId(userData.id)}
           className='flex items-center gap-2 w-full hover:opacity-80 transition-opacity group cursor-pointer'
         >
           <Avatar
