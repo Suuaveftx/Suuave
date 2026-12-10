@@ -545,7 +545,7 @@ const FashionCard = ({
               </>
             ) : (
               <aside className='h-64 w-full sm:col-span-2 md:col-span-3 flex flex-col justify-center gap-3 items-center text-center'>
-                <MdErrorOutline color='blue' size={60} />
+                <MdErrorOutline className='text-primary-300' size={60} />
                 <div>
                   <h3 className='text-xl font-medium'>No design collections found</h3>
                   <p>{"You haven't listed or added any design to your collection yet"}</p>
@@ -595,7 +595,7 @@ const FashionCard = ({
               </div>
             ) : (
               <div className='h-32 w-full flex flex-col items-center justify-center'>
-                <DocumentIcon className='w-12 h-12 text-gray-400 mb-2' />
+                <DocumentIcon className='w-12 h-12 text-primary-300 mb-2' />
                 <p>No Awards or certifications available.</p>
               </div>
             )}
@@ -662,7 +662,7 @@ const FashionCard = ({
               </div>
             ) : (
               <aside className='h-64 w-full col-span-1 md:col-span-3 lg:col-span-4 flex flex-col justify-center gap-3 items-center text-center'>
-                <MdErrorOutline color='blue' size={60} />
+                <MdErrorOutline className='text-primary-300' size={60} />
                 <div>
                   <h3 className='text-xl font-medium'>No work sample found</h3>
                   <p>{"You don't have any work sample associated with your profile"}</p>
@@ -803,7 +803,7 @@ const FashionCard = ({
             </div>
           ) : (
             <div className='h-32 w-full flex flex-col items-center justify-center'>
-              <MdErrorOutline className='size-14 mb-2' color='blue' />
+              <MdErrorOutline className='size-14 mb-2 text-primary-300' />
               <p className='text-xl font-medium text-center'>
                 {`${isVisitor ? 'This artist' : 'You'} currently do no have any reviews`}
               </p>
