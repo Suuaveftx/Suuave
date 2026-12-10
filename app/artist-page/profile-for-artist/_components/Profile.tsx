@@ -1,5 +1,5 @@
 'use client';
-import React from 'react';
+import React, { Dispatch, SetStateAction } from 'react';
 import { LoaderCircle, Pencil } from 'lucide-react';
 import { FaStar } from 'react-icons/fa';
 import { IoLocationSharp } from 'react-icons/io5';
@@ -19,6 +19,7 @@ type ProfileArtistPropType = {
   isVisitor?: boolean;
   loadingArtistProfile?: boolean;
   loadingArtistProfileForBrand?: boolean;
+  setActiveTab?: Dispatch<SetStateAction<string>>;
 };
 
 const ProfileArtist = ({
@@ -26,6 +27,7 @@ const ProfileArtist = ({
   data,
   loadingArtistProfile,
   loadingArtistProfileForBrand,
+  setActiveTab,
 }: ProfileArtistPropType) => {
   const { mutateAsync: uploadFile } = useUploadFile();
   const { mutateAsync: updateGeneralProfile, isPending: updatingGeneralProfile } =
@@ -248,7 +250,10 @@ const ProfileArtist = ({
                 <span className='text-[#222222] font-semibold'>
                   {userDetails?.reviewCount}
                 </span>
-                <span className='text-[#3A98BB] cursor-pointer hover:underline'>
+                <span
+                  className='text-[#3A98BB] cursor-pointer hover:underline'
+                  onClick={() => setActiveTab('reviews')}
+                >
                   (5.0 reviews)
                 </span>
               </div>

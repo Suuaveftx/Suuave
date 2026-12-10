@@ -68,6 +68,8 @@ const FashionCard = ({
   data,
   loadingArtistProfile,
   loadingArtistProfileForBrand,
+  activeTab,
+  setActiveTab,
 }) => {
   const artistProfileId = useAppStore((state) => state.artistProfileId);
 
@@ -131,7 +133,6 @@ const FashionCard = ({
   const { mutateAsync: addWorkSample, isPending: addingWorkSample } = useAddWorkSample();
   const deleteWorkSampleMutation = useDeleteWorkSample();
 
-  const [activeTab, setActiveTab] = useState('design');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteItemType, setDeleteItemType] = useState(null); // 'design', 'award', 'work'
   const [deleteItemId, setDeleteItemId] = useState(null);
