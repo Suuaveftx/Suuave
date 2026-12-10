@@ -393,13 +393,13 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
 
   return (
     <div className='relative pb-24 lg:pb-12 bg-transparent min-h-screen'>
-      <PageContainer className='hidden lg:block pt-5 md:pt-8'>
-        <button
+      <PageContainer className='hidden lg:block pt-5 md:pt-0'>
+        {/* <button
           onClick={() => router.back()}
           className='flex items-center gap-2 text-gray-600 hover:text-[#3A98BB] transition-colors mb-2 mt-4 lg:mt-6'
         >
           <FaChevronLeft size={14} />
-        </button>
+        </button> */}
 
         <div className={`grid grid-cols-12 gap-8 ${hasCrown ? 'mt-4' : 'mt-4 lg:mt-6'}`}>
           {/* Left Section: Images */}
@@ -430,18 +430,20 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                       {product.stats?.views ?? 0}
                     </p>
                   </div>
-                  <div
+                  <button
                     aria-label={
                       isSaving ? 'Updating saved design' : 'Toggle saved design'
                     }
-                    className='bg-[#EAF9FF] p-2 rounded-full flex items-center justify-center transition-opacity'
+                    className='bg-[#dbf4fd] p-2 rounded-full flex items-center justify-center transition-opacity cursor-pointer disabled:cursor-wait'
+                    onClick={handleSave}
+                    disabled={isSaving}
                   >
                     {isBookmarked ? (
                       <IoBookmark className='size-4 fill-[#3A98BB] text-[#3A98BB]' />
                     ) : (
                       <IoBookmarkOutline className='size-4 text-[#3A98BB]' />
                     )}
-                  </div>
+                  </button>
                 </div>
               </div>
               <CardBody className='p-0'>
@@ -481,19 +483,21 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                   {product.title}
                 </h1>
                 <p className='text-[#3A98BB] font-semibold text-[15px] mb-5'>
-                  <span className='text-gray-500 font-normal mr-2 text-sm'>Price :</span>
-                  {product.price}
+                  <span className='text-gray-500 font-medium mr-2 text-base'>
+                    Price :
+                  </span>
+                  <span className='text-lg'>{product.price}</span>
                 </p>
-                <p className='mb-5 text-sm text-gray-600'>
+                {/* <p className='mb-5 text-sm text-gray-600'>
                   <span className='mr-2 font-medium capitalize'>License type:</span>
                   <span className='capitalize'>{product.license}</span>
-                </p>
-                {product.status && (
+                </p> */}
+                {/* {product.status && (
                   <p className='mb-5 text-sm text-gray-600'>
                     <span className='mr-2 font-medium capitalize'>Status:</span>
                     <span className='capitalize'>{product.status}</span>
                   </p>
-                )}
+                )} */}
 
                 {isLicensed ? (
                   /* Licensed state */
@@ -548,8 +552,8 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                     <div className='border border-gray-200 rounded-xl p-4 mb-6'>
                       <div className='flex items-center gap-1.5 mb-2'>
                         {hasCrown && <FaCrown size={14} className='text-[#F4C753]' />}
-                        <p className='font-bold text-[13px]'>
-                          {hasCrown ? 'Exclusive' : 'Non-Exclusive'}
+                        <p className='font-bold text-sm'>
+                          Licensing Right ({hasCrown ? 'Exclusive' : 'Non-Exclusive'})
                         </p>
                       </div>
                       {hasCrown ? (
@@ -571,16 +575,16 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                         </>
                       ) : (
                         <>
-                          <p className='text-[11px] text-gray-600 mb-1 leading-snug'>
+                          <p className='text-xs text-gray-600 mb-1 leading-snug'>
                             You are buying a right to use this design for both personal
                             and commercial use.
                           </p>
-                          <p className='text-[11px] text-gray-600 leading-snug'>
+                          <p className='text-xs text-gray-600 leading-snug'>
                             The Artist retains ownership, and other buyers can purchase
                             and use it too.{' '}
                             <Link
                               href='/terms-of-service?source=brand#p2-main'
-                              className='text-[#3A98BB] cursor-pointer hover:underline'
+                              className='text-primary-500 cursor-pointer hover:underline'
                             >
                               Learn more...
                             </Link>
@@ -737,7 +741,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
       {relatedCards.length > 0 && (
         <PageContainer className='mt-6 mb-16 hidden lg:block'>
           <h2 className='text-[17px] font-bold mb-5'>You May Also Like</h2>
-          <div className='grid grid-cols-2 gap-3 lg:gap-4 lg:grid-cols-4'>
+          <div className='grid grid-cols-2 gap-3 lg:gap-4 lg:grid-cols-5'>
             {relatedCards.map((card) => (
               <FashionDesignersCard
                 key={card.design.id}
@@ -748,6 +752,7 @@ const ProductDetails = ({ params }: { params: Promise<{ id: string }> }) => {
                 productID={card.design.id}
                 idx={card.index}
                 userData={card.artist}
+                imageHeight='md:h-[350px]'
                 isBookmarked={
                   relatedSavedOverrides[card.design.id] ?? Boolean(card.design.is_saved)
                 }
