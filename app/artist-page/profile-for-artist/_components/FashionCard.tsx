@@ -515,7 +515,7 @@ const FashionCard = ({
                       </div>
 
                       {item.status?.trim().toLowerCase() === 'draft' && (
-                        <span className='absolute top-3 left-3 z-20 rounded-full bg-[#FFF1C2] px-3 py-1 text-xs font-semibold text-[#725200]'>
+                        <span className='absolute top-3 left-3 z-20 rounded-full bg-primary-300 px-3 py-1 text-xs font-semibold text-primary-900 flex items-center justify-center'>
                           Draft
                         </span>
                       )}

@@ -286,6 +286,9 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     <PersonalDetail
                       setSelected={setSelected}
                       setHoveredField={setHoveredField}
+                      isEdit
+                      onSubmit={handleProfileUpdate}
+                      isSubmitting={updateMutation.isPending}
                     />
                   </>
                 )}
@@ -295,6 +298,8 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     setHoveredField={setHoveredField}
                     setStep={setStep}
                     isEdit
+                    onSubmit={handleProfileUpdate}
+                    isSubmitting={updateMutation.isPending}
                   />
                 )}
                 {selected === 'Awards/Certifications' && (
