@@ -26,9 +26,11 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import ProjectsSkeleton from './ProjectsSkeleton';
 
-import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
+import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
+import { formatProjectBudget } from '@/app/projects/utils/project-formatters';
 
 // API status -> the label/colour the template shows ("Active" in green, ...)
 const STATUS_STYLES = {
@@ -44,9 +46,7 @@ const getStatus = (status) =>
     color: 'text-[#767676]',
   };
 
-// The projects API does not return a hired count yet; show "—" until it does
-// (template field name is `hired`).
-const getHiredCount = (project) => project.hiredCount ?? project.hired ?? '0';
+const formatBudget = formatProjectBudget;
 
 const MyProjects = () => {
   const router = useRouter();
@@ -75,10 +75,23 @@ const MyProjects = () => {
     isOpen: isDeleteOpen,
     onOpen: onDeleteOpen,
     onOpenChange: onDeleteOpenChange,
+    onClose: onDeleteClose,
   } = useDisclosure();
   const [projectToDelete, setProjectToDelete] = useState(null);
 
-  const currentProjects = projectList?.projects ?? [];
+  const serverProjects = projectList?.projects ?? [];
+  // While the debounced server search is still catching up, filter what is already
+  // on screen so results react to every keystroke.
+  const pendingTerm = searchTerm.trim().toLowerCase();
+  const isSearchPending = pendingTerm !== debouncedSearch.toLowerCase();
+  const currentProjects =
+    isSearchPending && pendingTerm
+      ? serverProjects.filter((project) =>
+          [project.title, project.description, ...(project.skillsRequired ?? [])]
+            .filter(Boolean)
+            .some((text) => String(text).toLowerCase().includes(pendingTerm))
+        )
+      : serverProjects;
   const totalPages = projectList?.pagination.totalPages ?? 0;
   const successMessage = !isSuccessMessageVisible
     ? ''
@@ -98,7 +111,7 @@ const MyProjects = () => {
   };
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 200);
     return () => window.clearTimeout(timeoutId);
   }, [searchTerm]);
 
@@ -121,10 +134,11 @@ const MyProjects = () => {
     try {
       await deleteProjectMutation.mutateAsync(projectId);
       setActionSuccess('Project deleted successfully.');
-      onDeleteOpenChange(false);
-      setProjectToDelete(null);
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
+    } finally {
+      onDeleteClose();
+      setProjectToDelete(null);
     }
   };
 
@@ -133,7 +147,9 @@ const MyProjects = () => {
       e.stopPropagation();
     }
     setProjectToDelete(project);
-    onDeleteOpen();
+    // Let the dropdown finish closing first. Opening the modal in the same tick
+    // lets the menu's focus-restore close it again, so "Delete" appeared to do nothing.
+    window.setTimeout(onDeleteOpen, 0);
   };
 
   const handleCardClick = (project) => {
@@ -230,11 +246,7 @@ const MyProjects = () => {
                   : getProjectApiErrorMessage(projectsError)}
             </div>
           )}
-          {isProjectsPending && (
-            <p role='status' className='py-12 text-center text-gray-500'>
-              Loading projects...
-            </p>
-          )}
+          {isProjectsPending && <ProjectsSkeleton />}
 
           {/* Projects List */}
           <div className='space-y-4 w-full'>
@@ -269,16 +281,6 @@ const MyProjects = () => {
                               </span>
                               <span className='text-[#767676] text-xs sm:text-sm'>
                                 Proposals
-                              </span>
-                            </div>
-
-                            {/* Hired badge for desktop */}
-                            <div className='flex gap-2 items-center border border-[#E1E1E1] rounded-full px-4 sm:px-5 py-1.5 bg-white'>
-                              <span className='text-[#767676] font-semibold text-sm sm:text-md'>
-                                {getHiredCount(project)}
-                              </span>
-                              <span className='text-[#767676] text-xs sm:text-sm'>
-                                Hired
                               </span>
                             </div>
 
@@ -350,7 +352,7 @@ const MyProjects = () => {
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Budget :</span>
                             <span className='text-[#767676]'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -450,7 +452,7 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Job Status :</span>
+                            <span className='text-[#767676]'>Status :</span>
                             <span className={getStatus(project.status).color}>
                               {getStatus(project.status).label}
                             </span>
@@ -464,16 +466,9 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Hired</span>
-                            <span className='text-[#222222] font-medium'>
-                              {getHiredCount(project)}
-                            </span>
-                          </div>
-
-                          <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Budget</span>
                             <span className='text-[#222222] font-medium'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -510,11 +505,12 @@ const MyProjects = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && !projectsError && (
+          {/* Stays visible while searching (even with a single page or no matches). */}
+          {!projectsError && !isProjectsPending && (
             <div className='flex justify-center items-center mt-8 mb-20 w-full max-w-[61.25rem] mx-auto'>
               <Pagination
                 showControls
-                total={totalPages}
+                total={Math.max(totalPages, 1)}
                 page={currentPage}
                 onChange={(nextPage) => setCurrentPage(Number(nextPage))}
                 classNames={{
@@ -530,6 +526,8 @@ const MyProjects = () => {
           onOpenChange={onDeleteOpenChange}
           onConfirm={() => handleDeleteProject(projectToDelete?.projectId)}
           projectTitle={projectToDelete?.title}
+          closeOnConfirm={false}
+          isConfirming={deleteProjectMutation.isPending}
           confirmButtonText={
             deleteProjectMutation.isPending ? 'Deleting...' : 'Yes, Delete'
           }

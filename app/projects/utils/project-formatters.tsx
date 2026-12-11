@@ -69,3 +69,29 @@ export const formatProjectTimeline = (project) => {
   }
   return result;
 };
+
+// "USD 12,500.00" - thousands separators + 2 decimals. Single source of truth so
+// every page that shows a project budget looks the same as My Projects.
+export const formatProjectBudget = (project) =>
+  `${project?.currency ?? 'USD'} ${Number(project?.budget ?? 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  NGN: '₦',
+};
+
+// "$12,500.00" - same number format as formatProjectBudget but with the currency
+// symbol instead of the code. Used on the artist pages.
+export const formatProjectBudgetWithSymbol = (project) => {
+  const code = String(project?.currency ?? 'USD').toUpperCase();
+  const symbol = CURRENCY_SYMBOLS[code] ?? `${code} `;
+  return `${symbol}${Number(project?.budget ?? 0).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};

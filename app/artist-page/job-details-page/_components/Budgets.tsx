@@ -2,21 +2,22 @@
 import React from 'react';
 import { HiOutlineCash } from 'react-icons/hi';
 import { FaRegClock } from 'react-icons/fa6';
-import { formatProjectTimeline } from '@/app/projects/utils/project-formatters';
+import {
+  formatProjectBudgetWithSymbol,
+  formatProjectTimeline,
+} from '@/app/projects/utils/project-formatters';
 
 const Budgets = ({ project }) => {
-  const budget = new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: project.currency,
-    maximumFractionDigits: 0,
-  }).format(project.budget);
+  const budget = formatProjectBudgetWithSymbol(project);
   const timeframe = formatProjectTimeline(project);
 
   return (
     <>
       {/* Mobile View */}
       <div className='lg:hidden bg-white p-5 rounded-[18px] border border-[#ECECEC] shadow-[0_1px_8px_rgba(0,0,0,0.04)] mb-4'>
-        <h4 className='font-bold text-[15px] text-[#2E2E2E] mb-3'>Budget And Timeframe</h4>
+        <h4 className='font-bold text-[15px] text-[#2E2E2E] mb-3'>
+          Budget And Timeframe
+        </h4>
         <div className='flex flex-col gap-2'>
           <div className='flex items-center gap-2'>
             <HiOutlineCash className='w-[18px] h-[18px] text-[#757575]' />

@@ -3,20 +3,22 @@
 import axios from 'axios';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 
+interface FormStatusMessagesProps {
+  isApiEditMode: boolean;
+  isApiProjectPending: boolean;
+  apiProjectError: unknown;
+  submissionError: string;
+  missingLocalProject: boolean;
+}
+
 const FormStatusMessages = ({
   isApiEditMode,
   isApiProjectPending,
   apiProjectError,
   submissionError,
   missingLocalProject,
-}) => (
+}: FormStatusMessagesProps) => (
   <>
-    {isApiEditMode && (
-      <p className='w-full rounded-lg bg-blue-50 p-3 text-sm text-blue-800'>
-        After publishing, you can currently update only the title, brief, budget, and
-        status. Other project details cannot be changed yet.
-      </p>
-    )}
     {isApiEditMode && isApiProjectPending && (
       <p role='status' className='w-full text-sm text-gray-600'>
         Loading project details...

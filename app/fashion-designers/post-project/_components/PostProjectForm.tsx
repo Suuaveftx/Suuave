@@ -5,8 +5,10 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useShallow } from 'zustand/react/shallow';
 
-import { useProjectEditor } from '@/app/projects/selectors/project-selectors';
+import { useAppStore } from '@/store';
+import { selectProjectEditor } from '@/app/projects/slice/project-slice';
 import PageContainer from '@/components/layout/PageContainer';
 import {
   useCreateProject,
@@ -18,12 +20,14 @@ import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 
 import { DEFAULT_VALUES, DESIGN_STYLE_LABELS, SKILL_LABELS } from '../_constants';
 import { useFileSelection } from '../_hooks/useFileSelection';
+import { toFixedBudget } from '../_utils/budget';
 import { getSubmissionErrors } from '../_utils/submissionErrors';
+import type { ProjectFormValues } from '../_types';
 import BasicDetailsFields from './BasicDetailsFields';
 import BudgetFields from './BudgetFields';
+import CurrencyField from './CurrencyField';
 import FormActions from './FormActions';
 import FormStatusMessages from './FormStatusMessages';
-import ProjectStatusField from './ProjectStatusField';
 import ReferenceUpload from './ReferenceUpload';
 import TagInput from './TagInput';
 import TimeframeFields from './TimeframeFields';
@@ -36,12 +40,17 @@ const toList = (value) => {
   return [];
 };
 
+const toInputValue = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
 const PostProjectForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isEditMode = searchParams?.get('edit') === 'true';
   const projectId = searchParams?.get('id');
-  const { updateProject, editProject, clearEditProject } = useProjectEditor();
+  const { updateProject, editProject, clearEditProject } = useAppStore(
+    useShallow(selectProjectEditor)
+  );
   const isApiEditMode = isEditMode && Boolean(projectId);
 
   const {
@@ -65,9 +74,10 @@ const PostProjectForm = () => {
   const [isUploadingReferences, setIsUploadingReferences] = useState(false);
   const [resetCount, setResetCount] = useState(0); // remounts TagInputs on Cancel
 
-  const { control, handleSubmit, setValue, setError, watch, reset } = useForm({
-    defaultValues: DEFAULT_VALUES,
-  });
+  const { control, handleSubmit, setValue, setError, watch, reset } =
+    useForm<ProjectFormValues>({
+      defaultValues: DEFAULT_VALUES,
+    });
   const formData = watch();
 
   const isLocked = Boolean(createdProjectId);
@@ -81,15 +91,14 @@ const PostProjectForm = () => {
     reset({
       ...DEFAULT_VALUES,
       projectTitle: projectToEdit.title || '',
-      projectDetails: projectToEdit.description || '',
+      projectDetails: toInputValue(projectToEdit.description),
       fashionDesignerSkills: toList(
         isApiEditMode ? (apiProject.skillsRequired ?? []) : editProject.skills
       ),
       designStyles: toList(isApiEditMode ? [] : editProject.style),
-      projectBudget: projectToEdit.budget || '',
-      projectTimeframe: isApiEditMode ? '' : projectToEdit.timeframe || '',
-      projectCurrency: projectToEdit.currency || 'USD',
-      projectStatus: projectToEdit.status || 'open',
+      projectBudget: toFixedBudget(projectToEdit.budget),
+      projectTimeframe: isApiEditMode ? '' : toInputValue(projectToEdit.timeframe),
+      projectCurrency: toInputValue(projectToEdit.currency) || 'USD',
     });
   }, [isEditMode, isApiEditMode, apiProject, editProject, reset]);
 
@@ -137,10 +146,10 @@ const PostProjectForm = () => {
       description: data.projectDetails,
       skills: data.fashionDesignerSkills,
       style: data.designStyles,
-      budget: Number(data.projectBudget),
+      budget: Number(Number(data.projectBudget).toFixed(2)),
       currency: data.projectCurrency,
       timeframe: Number(data.projectTimeframe),
-      durationType: data.durationType,
+      durationType: 'days' as const,
       referenceFiles: selectedFiles.map((f) => f.name),
     };
 
@@ -152,7 +161,6 @@ const PostProjectForm = () => {
             title: dataToSave.title,
             description: dataToSave.description,
             budget: dataToSave.budget,
-            status: data.projectStatus,
           },
         });
         clearEditProject();
@@ -332,16 +340,9 @@ const PostProjectForm = () => {
               error={designStyleError}
             />
 
-            <BudgetFields
-              control={control}
-              currency={formData.projectCurrency}
-              currencyDisabled={lockedOrApiEdit}
-              disabled={isLocked}
-            />
+            <CurrencyField control={control} disabled={lockedOrApiEdit} />
 
-            {isApiEditMode && (
-              <ProjectStatusField control={control} disabled={isLocked} />
-            )}
+            <BudgetFields control={control} disabled={isLocked} />
 
             <TimeframeFields
               control={control}

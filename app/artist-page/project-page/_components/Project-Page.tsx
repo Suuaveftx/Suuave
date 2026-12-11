@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import axios from 'axios';
+import { Pagination } from '@heroui/react';
 import { FaBookmark, FaRegBookmark, FaShareAlt } from 'react-icons/fa';
+import { FaRegClock } from 'react-icons/fa6';
+import { HiOutlineCash } from 'react-icons/hi';
 import { FiPlus } from 'react-icons/fi';
 import {
   useAllProjects,
@@ -11,12 +15,19 @@ import {
   useToggleSaveProject,
 } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
-import { formatProjectTimeline } from '@/app/projects/utils/project-formatters';
+import {
+  formatProjectBudgetWithSymbol,
+  formatProjectTimeline,
+} from '@/app/projects/utils/project-formatters';
+import type { ProjectFilter } from '@/app/projects/types/project-types';
+import { useAppStore } from '@/store';
+import {
+  applySavedOverrides,
+  selectSavedOverrides,
+} from '@/app/projects/slice/saved-projects-slice';
 
-const FILTERS = [
+const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
 ];
 
 const getStatusClassName = (status) => {
@@ -34,15 +45,86 @@ const getStatusClassName = (status) => {
   }
 };
 
+const getStatusLabel = (status) => {
+  if (status === 'open') return 'Active';
+  return String(status ?? '').replace(/_/g, ' ');
+};
+
 const PAGE_SIZE = 10;
+const DESCRIPTION_PREVIEW_CHARS = 250;
+
+const TIME_UNITS: [string, number][] = [
+  ['year', 31536000],
+  ['month', 2592000],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+const timeAgo = (value?: string) => {
+  const date = new Date(value ?? '');
+  if (Number.isNaN(date.getTime())) return '';
+  const seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
+  for (const [name, size] of TIME_UNITS) {
+    if (seconds >= size) {
+      const count = Math.floor(seconds / size);
+      return `Posted ${count} ${name}${count > 1 ? 's' : ''} ago`;
+    }
+  }
+  return 'Posted just now';
+};
+
+// Proposals icon from the design: a rounded panel with a second layer peeking out
+// behind it (top and right edge) and small bars inside.
+const ProposalsIcon = ({ className = '' }: { className?: string }) => (
+  <svg
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.5'
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+    className={className}
+  >
+    <rect x='2.5' y='8.5' width='15' height='11.5' rx='2' />
+    <path d='M6.5 5.5H19a2 2 0 0 1 2 2V16' />
+    <path d='M6.25 17v-1.75M9 17v-4M11.75 17v-2.75M14.5 17v-5' />
+  </svg>
+);
+
+// Mirrors the real project card so nothing jumps when the data arrives.
+const ProjectCardSkeleton = () => (
+  <div className='flex h-full animate-pulse flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm'>
+    <div className='h-3 w-24 rounded bg-gray-200' />
+    <div className='mt-3 h-5 w-3/4 rounded bg-gray-200' />
+    <div className='mt-2 h-4 w-28 rounded bg-gray-200' />
+    <div className='mt-4 space-y-2'>
+      <div className='h-4 w-full rounded bg-gray-200' />
+      <div className='h-4 w-full rounded bg-gray-200' />
+      <div className='h-4 w-2/3 rounded bg-gray-200' />
+    </div>
+    <div className='mt-4 flex flex-wrap gap-3'>
+      <div className='h-9 w-24 rounded-full bg-gray-200' />
+      <div className='h-9 w-28 rounded-full bg-gray-200' />
+      <div className='h-9 w-20 rounded-full bg-gray-200' />
+    </div>
+    <div className='mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-5'>
+      <div className='h-5 w-32 rounded bg-gray-200' />
+      <div className='h-5 w-36 rounded bg-gray-200' />
+      <div className='h-5 w-28 rounded bg-gray-200' />
+    </div>
+  </div>
+);
 
 const ProjectPage = ({ search = '' }) => {
   const router = useRouter();
-  const [filter, setFilter] = useState('recently');
+  const [filter, setFilter] = useState<ProjectFilter>('recently');
   const [page, setPage] = useState(1);
   const isSavedTab = filter === 'saved';
 
-  // Paged list for the Recently / Open / Closed tabs (limit must be <= 50)
+  // Paged list for the Recently tab (limit must be <= 50)
   const projectsQuery = useProjects({
     page,
     limit: PAGE_SIZE,
@@ -52,10 +134,37 @@ const ProjectPage = ({ search = '' }) => {
   // Every project (all pages) -> used for the Saved tab and the Saved (n) count
   const allProjectsQuery = useAllProjects({ filter: 'recently' });
   const saveMutation = useToggleSaveProject();
+  // Projects whose save/unsave request is still running. Only that project's
+  // bookmark ignores extra clicks (the endpoint is a toggle); every other card
+  // stays clickable, so saving and unsaving feels instant.
+  const inFlightSaves = useRef<Set<string>>(new Set());
 
-  const savedProjects = (allProjectsQuery.data?.projects ?? []).filter(
-    (project) => project.isSaved
+  const toggleSave = async (projectId: string) => {
+    const key = String(projectId);
+    if (inFlightSaves.current.has(key)) return;
+    inFlightSaves.current.add(key);
+    try {
+      await saveMutation.mutateAsync(projectId);
+    } catch {
+      // the error message is shown below through saveMutation.error
+    } finally {
+      inFlightSaves.current.delete(key);
+    }
+  };
+
+  // What the artist last saved/unsaved is laid over the server list, so a refresh
+  // right after saving does not show the old state while the server catches up.
+  const savedOverrides = useAppStore(selectSavedOverrides);
+  const allProjects = useMemo(
+    () => applySavedOverrides(allProjectsQuery.data?.projects ?? [], savedOverrides),
+    [allProjectsQuery.data, savedOverrides]
   );
+  const pagedProjects = useMemo(
+    () => applySavedOverrides(projectsQuery.data?.projects ?? [], savedOverrides),
+    [projectsQuery.data, savedOverrides]
+  );
+
+  const savedProjects = allProjects.filter((project) => project.isSaved);
   const savedCount = savedProjects.length;
 
   const searchTerm = search.trim().toLowerCase();
@@ -73,14 +182,7 @@ const ProjectPage = ({ search = '' }) => {
     savedPage * PAGE_SIZE
   );
 
-  const projects = projectsQuery.data?.projects ?? [];
-  const visibleProjects = isSavedTab
-    ? savedPageItems
-    : filter === 'closed'
-      ? projects.filter((project) => ['completed', 'cancelled'].includes(project.status))
-      : filter === 'open'
-        ? projects.filter((project) => project.status === 'open')
-        : projects;
+  const visibleProjects = isSavedTab ? savedPageItems : pagedProjects;
   const pagination = isSavedTab
     ? {
         currentPage: savedPage,
@@ -97,7 +199,7 @@ const ProjectPage = ({ search = '' }) => {
     setPage(1);
   }, [search]);
 
-  const changeFilter = (nextFilter) => {
+  const changeFilter = (nextFilter: ProjectFilter) => {
     setFilter(nextFilter);
     setPage(1);
   };
@@ -118,10 +220,14 @@ const ProjectPage = ({ search = '' }) => {
   };
 
   const queryError = activeQuery.error;
-  const statusCode = queryError?.response?.status;
+  const statusCode = axios.isAxiosError(queryError)
+    ? queryError.response?.status
+    : undefined;
   const isPermissionDenied = statusCode === 401 || statusCode === 403;
   const isUnavailable = statusCode >= 500;
-  const saveErrorStatus = saveMutation.error?.response?.status;
+  const saveErrorStatus = axios.isAxiosError(saveMutation.error)
+    ? saveMutation.error.response?.status
+    : undefined;
   const saveErrorMessage =
     saveErrorStatus === 401
       ? 'Please sign in with an artist account to save projects.'
@@ -136,7 +242,7 @@ const ProjectPage = ({ search = '' }) => {
           {[
             ...FILTERS,
             {
-              value: 'saved',
+              value: 'saved' as const,
               label: allProjectsQuery.isSuccess ? `Saved (${savedCount})` : 'Saved',
             },
           ].map(({ value, label }) => (
@@ -156,27 +262,15 @@ const ProjectPage = ({ search = '' }) => {
             </button>
           ))}
         </div>
-        <span className='text-sm text-gray-500'>
-          {pagination ? `${pagination.totalProjects} projects` : ''}
-        </span>
       </div>
 
       {activeQuery.isPending ? (
         <div
-          className='grid grid-cols-1 lg:grid-cols-2 gap-4'
+          className='grid grid-cols-1 gap-4 lg:grid-cols-2'
           aria-label='Loading projects'
         >
           {Array.from({ length: 6 }, (_, index) => (
-            <div
-              key={index}
-              className='animate-pulse px-4 py-6 bg-white border border-[#EAEAEA] rounded-2xl shadow-sm mt-2'
-            >
-              <div className='h-4 w-20 bg-gray-200 rounded mb-3' />
-              <div className='h-5 w-3/4 bg-gray-200 rounded mb-3' />
-              <div className='h-3 w-1/2 bg-gray-200 rounded mb-5' />
-              <div className='h-16 w-full bg-gray-200 rounded mb-4' />
-              <div className='h-4 w-28 bg-gray-200 rounded' />
-            </div>
+            <ProjectCardSkeleton key={index} />
           ))}
         </div>
       ) : activeQuery.isError ? (
@@ -209,7 +303,7 @@ const ProjectPage = ({ search = '' }) => {
           </p>
         </div>
       ) : (
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
+        <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
           {visibleProjects.map((project) => (
             <article
               key={project.projectId}
@@ -228,9 +322,9 @@ const ProjectPage = ({ search = '' }) => {
                   );
                 }
               }}
-              className='relative mt-2 flex min-h-[360px] cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-6 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+              className='relative flex h-full cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
             >
-              <div className='absolute right-4 top-4 flex gap-3'>
+              <div className='absolute right-3 top-3 flex gap-1'>
                 <button
                   type='button'
                   aria-label={`Share ${project.title}`}
@@ -247,103 +341,99 @@ const ProjectPage = ({ search = '' }) => {
                   aria-label={
                     project.isSaved ? `Unsave ${project.title}` : `Save ${project.title}`
                   }
-                  disabled={saveMutation.isPending}
                   onClick={(event) => {
                     event.stopPropagation();
-                    saveMutation.mutate(project.projectId);
+                    toggleSave(project.projectId);
                   }}
-                  className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100 disabled:opacity-50'
+                  className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100'
                 >
                   {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
                 </button>
               </div>
               <p className='text-xs leading-4 text-[#878787]'>
-                Project status:{' '}
+                Job Status:{' '}
                 <span
                   className={`font-medium capitalize ${getStatusClassName(project.status)}`}
                 >
-                  {project.status.replace('_', ' ')}
+                  {getStatusLabel(project.status)}
                 </span>
               </p>
               <Link
                 href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
                 className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
               >
-                <h2 className='mt-2 text-lg font-bold text-[#222222]'>{project.title}</h2>
+                <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
+                  {project.title}
+                </h2>
               </Link>
-              <p className='mt-1 text-sm text-gray-500'>
-                {project.postedAt ? new Date(project.postedAt).toLocaleDateString() : ''}
-                {project.user?.name ? ` · ${project.user.name}` : ''}
-              </p>
-              <p className='mt-3 text-sm text-[#727272] line-clamp-3'>
-                {project.description}
-              </p>
-              {project.description?.length > 180 && (
-                <span className='mt-1 inline-block text-sm font-semibold text-[#035A7A]'>
-                  Read more
-                </span>
-              )}
-
-              <div className='mt-auto pt-4'>
-                {formatProjectTimeline(project) && (
-                  <p className='mb-3 text-sm text-gray-500'>
-                    Timeframe - {formatProjectTimeline(project)}
-                  </p>
+              <p className='mt-1 text-sm text-gray-500'>{timeAgo(project.postedAt)}</p>
+              <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
+                {project.description &&
+                project.description.length > DESCRIPTION_PREVIEW_CHARS ? (
+                  <>
+                    {project.description.slice(0, DESCRIPTION_PREVIEW_CHARS).trimEnd()}{' '}
+                    ... <span className='font-medium text-[#3A98BB]'>Read More</span>
+                  </>
+                ) : (
+                  project.description
                 )}
-                <div className='flex min-h-[32px] flex-wrap gap-2'>
-                  {(project.skillsRequired ?? []).map((skill) => (
+              </p>
+
+              {!!project.skillsRequired?.length && (
+                <div className='mt-4 flex flex-wrap gap-3'>
+                  {project.skillsRequired.map((skill) => (
                     <span
                       key={skill}
-                      className='rounded-full bg-[#F0F0F0] px-3 py-1 text-sm text-[#767676]'
+                      className='rounded-full bg-[#F0F0F0] px-5 py-2 text-sm text-[#4B4B4B] lg:text-base'
                     >
                       {skill}
                     </span>
                   ))}
                 </div>
-                <div className='mt-4 flex items-center justify-between gap-3'>
-                  <p className='font-semibold text-gray-800'>
-                    Budget:{' '}
-                    {new Intl.NumberFormat(undefined, {
-                      style: 'currency',
-                      currency: project.currency,
-                      maximumFractionDigits: 0,
-                    }).format(project.budget)}
-                  </p>
-                  <p className='text-sm text-gray-500'>
-                    {project.proposalsCount ?? 0} proposals
-                  </p>
-                </div>
+              )}
+
+              {/* Mobile: stacked rows. Desktop: one row, pinned to the bottom of the card. */}
+              <div className='mt-auto flex flex-col gap-3 pt-5 text-sm text-[#6B7280] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:text-base xl:gap-x-10'>
+                <p className='flex items-center gap-2'>
+                  <HiOutlineCash className='h-5 w-5 shrink-0' />
+                  <span className='min-w-[5.5rem] lg:min-w-0'>Budget</span>
+                  <span className='font-bold text-[#1F2937]'>
+                    {formatProjectBudgetWithSymbol(project)}
+                  </span>
+                </p>
+                <p className='flex items-center gap-2'>
+                  <FaRegClock className='h-5 w-5 shrink-0' />
+                  <span className='min-w-[5.5rem] lg:min-w-0'>Timeframe</span>
+                  <span className='font-bold text-[#1F2937]'>
+                    {formatProjectTimeline(project) || '—'}
+                  </span>
+                </p>
+                <p className='flex items-center gap-2'>
+                  <ProposalsIcon className='h-5 w-5 shrink-0' />
+                  <span className='min-w-[5.5rem] lg:min-w-0'>Proposals</span>
+                  <span className='font-bold text-[#1F2937]'>
+                    {project.proposalsCount ?? 0}
+                  </span>
+                </p>
               </div>
             </article>
           ))}
         </div>
       )}
 
-      {pagination && pagination.totalPages > 1 && visibleProjects.length > 0 && (
-        <nav
-          className='mt-8 flex items-center justify-center gap-4'
-          aria-label='Project pages'
-        >
-          <button
-            type='button'
-            disabled={pagination.currentPage <= 1 || isPageLoading}
-            onClick={() => changePage(pagination.currentPage - 1)}
-            className='rounded border px-4 py-2 text-sm disabled:opacity-40'
-          >
-            Previous
-          </button>
-          <span className='text-sm text-gray-600'>
-            Page {pagination.currentPage} of {pagination.totalPages}
-          </span>
-          <button
-            type='button'
-            disabled={pagination.currentPage >= pagination.totalPages || isPageLoading}
-            onClick={() => changePage(pagination.currentPage + 1)}
-            className='rounded border px-4 py-2 text-sm disabled:opacity-40'
-          >
-            Next
-          </button>
-        </nav>
+      {/* Same pagination as /fashion-designers/my-projects */}
+      {!activeQuery.isError && !activeQuery.isPending && (
+        <div className='flex justify-center items-center mt-8 mb-20 w-full max-w-[61.25rem] mx-auto'>
+          <Pagination
+            showControls
+            total={Math.max(pagination?.totalPages ?? 0, 1)}
+            page={pagination?.currentPage ?? 1}
+            onChange={(nextPage) => changePage(Number(nextPage))}
+            classNames={{
+              cursor: 'bg-[#3A98BB] text-white',
+            }}
+          />
+        </div>
       )}
 
       {saveMutation.isError && (

@@ -11,7 +11,7 @@ import {
   FaCopy,
 } from 'react-icons/fa';
 
-const TIME_UNITS = [
+const TIME_UNITS: [string, number][] = [
   ['year', 31536000],
   ['month', 2592000],
   ['week', 604800],

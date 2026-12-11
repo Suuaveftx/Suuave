@@ -4,6 +4,8 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useDisclosure } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import axios from 'axios';
+import { useShallow } from 'zustand/react/shallow';
 import PageContainer from '../../../components/layout/PageContainer';
 import BtnProposals from '../../../components/BtnProposals';
 import DeleteConfirmationModal from '../../fashion-designers/my-projects/components/DeleteConfirmationModal';
@@ -19,15 +21,21 @@ import {
 } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
-import { useProjectProposalState } from '@/app/projects/selectors/project-selectors';
+import { selectProjectProposalState } from '@/app/projects/slice/project-slice';
+import {
+  getActiveSavedOverride,
+  selectSavedOverrides,
+} from '@/app/projects/slice/saved-projects-slice';
 
 const JobDetailsPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const projectId = searchParams.get('id');
+  const projectId = searchParams?.get('id') ?? null;
   const projectQuery = useProject(projectId);
   const saveMutation = useToggleSaveProject();
-  const { activeProposals, proposalActive } = useProjectProposalState();
+  const { activeProposals, proposalActive } = useAppStore(
+    useShallow(selectProjectProposalState)
+  );
   const {
     isOpen: isWithdrawModalOpen,
     onOpen: onWithdrawModalOpen,
@@ -36,13 +44,18 @@ const JobDetailsPageContent = () => {
 
   const project = projectQuery.data;
   const proposalSubmitted =
-    Boolean(activeProposals[projectId]) || (!projectId && proposalActive);
-  const isSaved = Boolean(project?.isSaved);
+    Boolean(projectId && activeProposals[projectId]) || (!projectId && proposalActive);
+  const savedOverrides = useAppStore(selectSavedOverrides);
+  const isSaved =
+    getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
+    Boolean(project?.isSaved);
 
-  const errorStatus = projectQuery.error?.response?.status;
+  const errorStatus = axios.isAxiosError(projectQuery.error)
+    ? projectQuery.error.response?.status
+    : undefined;
   const isPermissionDenied = errorStatus === 401 || errorStatus === 403;
   const isNotFound = errorStatus === 404 || !projectId;
-  const isUnavailable = errorStatus >= 500;
+  const isUnavailable = errorStatus !== undefined && errorStatus >= 500;
 
   const handleBookmark = () => {
     if (projectId && !saveMutation.isPending) saveMutation.mutate(projectId);
