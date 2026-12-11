@@ -70,7 +70,8 @@ export async function deleteProject(
   const response = await apiClient.delete<DeleteProjectResponse>(
     `${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}`
   );
-  return response.data.data;
+  // A successful delete may come back without a body (e.g. 204)
+  return response.data?.data;
 }
 
 export async function toggleSaveProject(
