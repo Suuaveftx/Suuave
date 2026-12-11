@@ -74,14 +74,14 @@ export function useAddWorkSample() {
 
 export function useGetArtistProfileForBrand(artistId: string) {
   return useQuery({
-    queryKey: brandArtistprofileQueryKey,
+    queryKey: [...brandArtistprofileQueryKey, artistId],
     queryFn: () => getArtistProfileForBrand(artistId),
     enabled: !!artistId,
   });
 }
 export function useGetArtistReviewsForBrand(artistId: string, enabled?: boolean) {
   return useQuery({
-    queryKey: brandArtistReviewsQueryKey,
+    queryKey: [...brandArtistReviewsQueryKey, artistId],
     queryFn: () => getArtistReviewsForBrand(artistId),
     enabled: !!artistId && enabled,
   });
@@ -89,7 +89,7 @@ export function useGetArtistReviewsForBrand(artistId: string, enabled?: boolean)
 
 export function useGetArtistDesignsForBrand(artistId: string, enabled?: boolean) {
   return useInfiniteQuery({
-    queryKey: brandArtistDesignsQueryKey,
+    queryKey: [...brandArtistDesignsQueryKey, artistId],
     queryFn: ({ pageParam }) => getArtistDesignsForBrand(pageParam, artistId),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {

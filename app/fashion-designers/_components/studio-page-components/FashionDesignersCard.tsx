@@ -17,6 +17,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { formatNumberShort, formatToUSD } from '../../../../utils/utils';
 import { useAppStore } from '@/store';
+import { cn } from '@/lib/utils';
 
 const UserInfoCard = ({ idx, userData }) => {
   const [isFollowed, setIsFollowed] = React.useState(false);
@@ -96,6 +97,7 @@ type FashionDesignersCardProps = {
   onToggleSave: () => void;
   hasCrown?: boolean;
   idx?: string | number;
+  imageHeight?: string;
 };
 
 const FashionDesignersCard = ({
@@ -109,6 +111,7 @@ const FashionDesignersCard = ({
   isSaving = false,
   onToggleSave,
   hasCrown = false,
+  imageHeight,
 }: FashionDesignersCardProps) => {
   const sliderSettings = {
     dots: true,
@@ -128,7 +131,10 @@ const FashionDesignersCard = ({
 
   return (
     <Card
-      className='px-0 hover:shadow-xl overflow-hidden bg-white shadow-md border border-gray-100 rounded-[8px] w-full flex flex-col h-[251px] md:h-[432px]'
+      className={cn(
+        'px-0 hover:shadow-xl overflow-hidden bg-white shadow-md border border-gray-100 rounded-[8px] w-full flex flex-col h-[251px]',
+        imageHeight || 'md:h-[432px]'
+      )}
       shadow='none'
     >
       <CardBody className='overflow-hidden p-0 relative flex-1'>
@@ -209,6 +215,7 @@ const FashionDesignersCard = ({
         </div>
         <Link
           href='/artist-page/profile-vistor-view'
+          onClick={() => setArtistProfileId(userData.id)}
           className='flex items-center gap-2 w-full hover:opacity-80 transition-opacity group cursor-pointer'
         >
           <Avatar

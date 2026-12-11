@@ -391,7 +391,7 @@ const Page = () => {
         <ReviewsLoaderSkeleton role={Roles.brand} />
       ) : reviewsMeta.total < 1 ? (
         <aside className='p-4 mt-6 rounded-md bg-white font-satoshi h-52 flex flex-col gap-3 text-center justify-center items-center text-xl font-medium'>
-          <InfoIcon color='blue' size={50} />
+          <InfoIcon className='text-primary-300' size={50} />
           <span>You have not received any reviews yet. All your reviews appear here</span>
         </aside>
       ) : (
