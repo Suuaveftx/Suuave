@@ -21,6 +21,7 @@ type PersonalDetailProps = {
   submitHref?: string;
   onSubmit?: () => Promise<void>;
   isSubmitting?: boolean;
+  isEmailDisabled?: boolean;
 };
 
 const languageOptions = [
@@ -41,6 +42,7 @@ const PersonalDetail = ({
   submitHref = '/artist-page/profile-for-artist',
   onSubmit,
   isSubmitting = false,
+  isEmailDisabled,
 }: PersonalDetailProps) => {
   const {
     control,
@@ -187,11 +189,12 @@ const PersonalDetail = ({
             labelPlacement='outside'
             placeholder='czysdgv@gmail.com'
             variant='bordered'
-            isReadOnly
+            isReadOnly={isEmailDisabled}
             classNames={{
               label: 'text-sm font-medium !text-[#767676] opacity-100',
-              inputWrapper:
-                'bg-gray-100 !border-gray-300 opacity-100 data-[hover=true]:!border-gray-300 data-[focus=true]:!border-gray-300 hover:!border-gray-300 focus-within:!border-gray-300',
+              inputWrapper: isEmailDisabled
+                ? 'bg-gray-100 !border-gray-300 opacity-100 data-[hover=true]:!border-gray-300 data-[focus=true]:!border-gray-300 hover:!border-gray-300 focus-within:!border-gray-300'
+                : '',
               input: 'text-gray-500 text-sm',
             }}
             {...register('email', {
