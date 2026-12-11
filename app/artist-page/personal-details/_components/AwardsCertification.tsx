@@ -45,7 +45,7 @@ const AwardsCertification = ({
   const handleFileChange = async (index, e) => {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
-    if (!file || !profileId) return;
+    if (!file) return;
     if (!file.type.startsWith('image/')) {
       addToast({
         title: 'Unsupported file',
@@ -64,7 +64,7 @@ const AwardsCertification = ({
       const uploadedFile = await uploadMutation.mutateAsync({
         file,
         fileableType: 'certificate',
-        fileableId: profileId,
+        fileableId: profileId || `${Date.now()}`,
       });
       setValue(previewPath, [uploadedFile.storage_url], {
         shouldDirty: true,
@@ -76,7 +76,6 @@ const AwardsCertification = ({
       });
       addToast({
         title: 'Certificate uploaded',
-        description: 'The certificate preview is ready.',
         color: 'success',
       });
     } catch (error) {
@@ -277,7 +276,7 @@ const AwardsCertification = ({
                         accept='image/*'
                         onChange={(e) => handleFileChange(index, e)}
                         className='sr-only'
-                        disabled={uploadingIndex !== null || !profileId}
+                        disabled={uploadingIndex !== null}
                         aria-label='Choose replacement certificate image'
                       />
                     </label>
@@ -296,7 +295,7 @@ const AwardsCertification = ({
                   <label
                     htmlFor={`cert-${field.id}`}
                     className={`relative flex flex-col items-center justify-center gap-1 w-full h-32 rounded-lg border border-dashed border-[#3A98BB] bg-[#F4FBFE] ${
-                      uploadingIndex !== null || !profileId
+                      uploadingIndex !== null
                         ? 'cursor-not-allowed opacity-60'
                         : 'cursor-pointer'
                     }`}
@@ -332,7 +331,7 @@ const AwardsCertification = ({
                       accept='image/*'
                       onChange={(e) => handleFileChange(index, e)}
                       className='sr-only'
-                      disabled={uploadingIndex !== null || !profileId}
+                      disabled={uploadingIndex !== null}
                       aria-label='Choose certificate image'
                     />
                   </label>
@@ -402,7 +401,7 @@ const AwardsCertification = ({
                 Previous
               </button>
               <div className='flex flex-col md:flex-row items-center justify-center md:justify-end gap-3 w-full md:w-auto'>
-                <button
+                {/* <button
                   onClick={() => router.push('/artist-page/project-page')}
                   className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-2.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
                   disabled={
@@ -410,17 +409,22 @@ const AwardsCertification = ({
                   }
                 >
                   Skip
-                </button>
-                <button
-                  onClick={async () => {
+                </button> */}
+                <Button
+                  onPress={async () => {
                     const isValid = await trigger('awards');
-                    if (isValid) router.push('/artist-page/project-page');
+                    if (isValid) {
+                      onSubmit();
+                    }
                   }}
-                  disabled={uploadingIndex}
+                  isLoading={isSubmitting}
+                  isDisabled={
+                    isSubmitting || uploadingIndex !== null || deleteMutation.isPending
+                  }
                   className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-2.5 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
                 >
                   Submit
-                </button>
+                </Button>
               </div>
             </>
           )}
