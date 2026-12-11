@@ -237,7 +237,7 @@ const Page = () => {
 
   return (
     <PageContainer className='font-satoshi mb-48 pt-4 md:pt-7'>
-      <Alert
+      {/* <Alert
         isVisible={isVisible}
         icon={
           <span className='mr-2.5 flex items-center justify-center bg-transparent'>
@@ -263,7 +263,7 @@ const Page = () => {
             'absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:bg-transparent [&_svg]:max-w-[14px] [&_svg]:max-h-[14px] [&_svg]:w-3.5 [&_svg]:h-3.5',
         }}
         className='rounded-md font-satoshi'
-      />
+      /> */}
 
       <Card
         className='relative mt-4 w-full overflow-hidden border-none'
