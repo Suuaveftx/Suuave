@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import PageContainer from '../../../components/layout/PageContainer';
 import FashionCards from './_components/FashionCard';
 import ProfileArtist from './_components/Profile';
@@ -12,6 +12,7 @@ import { useAppStore } from '@/store';
 
 export default function ProfilePageContainer() {
   const artistProfileId = useAppStore((state) => state.artistProfileId);
+  const [activeTab, setActiveTab] = useState('design');
 
   const {
     data,
@@ -52,12 +53,15 @@ export default function ProfilePageContainer() {
             loadingArtistProfile={loadingArtistProfile}
             loadingArtistProfileForBrand={loadingArtistProfileForBrand}
             isVisitor={isVisitor}
+            setActiveTab={setActiveTab}
           />
           <FashionCards
             data={isVisitor ? artistProfileForBrand : data}
             loadingArtistProfile={loadingArtistProfile}
             loadingArtistProfileForBrand={loadingArtistProfileForBrand}
             isVisitor={isVisitor}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
           />
         </Suspense>
       </PageContainer>

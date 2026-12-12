@@ -10,6 +10,9 @@ type PersonalInformationPropsType = {
   setHoveredField: Dispatch<SetStateAction<string>>;
   setStep: Dispatch<SetStateAction<number | string>>;
   isEdit?: boolean;
+  submitHref?: string;
+  onSubmit?: () => Promise<void>;
+  isSubmitting?: boolean;
 };
 
 const PersonalInformation = ({
@@ -17,6 +20,9 @@ const PersonalInformation = ({
   setHoveredField,
   setStep,
   isEdit = false,
+  submitHref = '/artist-page/profile-for-artist',
+  onSubmit,
+  isSubmitting = false,
 }: PersonalInformationPropsType) => {
   const {
     register,
@@ -95,26 +101,45 @@ const PersonalInformation = ({
       </section>
       <div className='w-full flex flex-col md:flex-row items-center justify-between mt-12 gap-4'>
         {isEdit ? (
-          <div className='w-full flex flex-col md:flex-row items-center justify-between gap-4'>
-            <button
-              onClick={() => {
-                setSelected('PersonalDetail');
-                if (setStep) setStep(2);
-              }}
-              className='flex items-center justify-center cursor-pointer px-6 py-2 border border-[#3A98BB] text-[#3A98BB] rounded-3xl w-full md:w-auto font-semibold hover:bg-[#EAF9FF] transition-colors'
-            >
-              Previous
-            </button>
+          <>
             <button
               onClick={async () => {
-                const isValid = await trigger(['skill', 'portfolioLink']);
-                if (isValid) setSelected('Awards/Certifications');
+                const isValid = await trigger();
+                if (!isValid) return;
+                if (onSubmit) {
+                  await onSubmit();
+                } else {
+                  window.location.href = submitHref;
+                }
               }}
-              className='w-full md:w-auto flex items-center justify-center transition-all border border-[#3A98BB] text-[#3A98BB] hover:bg-[#EAF9FF] font-semibold rounded-[40px] px-12 py-3.5'
+              disabled={isSubmitting}
+              className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-2 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
             >
-              Next
+              {isSubmitting ? 'Updating...' : 'Update'}
             </button>
-          </div>
+            <div className='flex flex-col md:flex-row items-center justify-end gap-3 w-full md:w-auto'>
+              <button
+                onClick={() => {
+                  setSelected('PersonalDetail');
+                  if (setStep) setStep(2);
+                }}
+                disabled={isSubmitting}
+                className='flex items-center justify-center cursor-pointer disabled:cursor-default px-6 py-2 border border-[#3A98BB] text-[#3A98BB] rounded-3xl w-full md:w-auto font-semibold hover:bg-[#EAF9FF] transition-colors'
+              >
+                Previous
+              </button>
+              <button
+                onClick={async () => {
+                  const isValid = await trigger(['skill', 'portfolioLink']);
+                  if (isValid) setSelected('Awards/Certifications');
+                }}
+                disabled={isSubmitting}
+                className='w-full md:w-auto flex items-center justify-center transition-all border border-[#3A98BB] text-[#3A98BB] hover:bg-[#EAF9FF] font-semibold rounded-[40px] px-12 py-2'
+              >
+                Next
+              </button>
+            </div>
+          </>
         ) : (
           <>
             <button
@@ -122,6 +147,7 @@ const PersonalInformation = ({
                 setSelected('PersonalDetail');
                 setStep(2);
               }}
+              disabled={isSubmitting}
               className='flex items-center justify-center cursor-pointer px-6 py-2 border border-[#3A98BB] text-[#3A98BB] rounded-3xl w-full md:w-auto font-semibold hover:bg-[#EAF9FF] transition-colors'
             >
               Previous
@@ -129,13 +155,15 @@ const PersonalInformation = ({
             <div className='flex flex-col md:flex-row items-center justify-center md:justify-end gap-3 w-full md:w-auto'>
               <button
                 onClick={() => setSelected('Awards/Certifications')}
-                className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-3.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
+                disabled={isSubmitting}
+                className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-2 hover:bg-[#EAF9FF] transition-colors shadow-none'
               >
                 Skip
               </button>
               <button
                 onClick={handleContinue}
-                className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-3.5 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
+                disabled={isSubmitting}
+                className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-2 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
               >
                 Continue
               </button>

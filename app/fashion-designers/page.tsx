@@ -23,15 +23,15 @@ import FashionDesignerCardsLoader from './_components/studio-page-components/Fas
 import { UserDesignDetailsResponseType } from '../artist-page/license-your-design/types/designs-integration-types';
 
 function getDesigner(design: UserDesignDetailsResponseType) {
-  const artist = design.owner;
+  const artist = design.about_artist || design.owner || design.artist;
 
-  const name = artist ? artist.display_name : design.artist_name;
+  const name = artist?.display_name || design.artist_name || 'Unknown Artist';
   return {
-    id: artist.id,
+    id: artist?.id || '',
     userName: name,
     handle: name.startsWith('@') ? name : `@${name}`,
-    photo: artist ? artist.profile_picture : '',
-    description: artist ? artist.bio : '',
+    photo: artist?.profile_picture || '',
+    description: artist?.bio || '',
     followers: 0,
     following: 0,
   };
@@ -220,7 +220,7 @@ const Page = () => {
     if (designs.length === 0) {
       return (
         <div className='col-span-full py-20 text-center text-gray-500 text-xl bg-white rounded-lg shadow-md border flex flex-col gap-2 justify-center items-center'>
-          <Info size={40} color='blue' />
+          <Info size={40} className='text-primary-200' />
           <span>
             {debouncedSearch
               ? 'No designs match your search.'
@@ -237,7 +237,7 @@ const Page = () => {
 
   return (
     <PageContainer className='font-satoshi mb-48 pt-4 md:pt-7'>
-      <Alert
+      {/* <Alert
         isVisible={isVisible}
         icon={
           <span className='mr-2.5 flex items-center justify-center bg-transparent'>
@@ -263,7 +263,7 @@ const Page = () => {
             'absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:bg-transparent [&_svg]:max-w-[14px] [&_svg]:max-h-[14px] [&_svg]:w-3.5 [&_svg]:h-3.5',
         }}
         className='rounded-md font-satoshi'
-      />
+      /> */}
 
       <Card
         className='relative mt-4 w-full overflow-hidden border-none'
@@ -330,9 +330,7 @@ const Page = () => {
         </Tab>
         <Tab
           key='saved'
-          title={
-            <span className='text-[14px] font-medium'>Saved Designs ({savedCount})</span>
-          }
+          title={<span className='text-[14px] font-medium'>Saved ({savedCount})</span>}
         >
           <div className='mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6'>
             {renderResults(savedQuery, savedDesigns, true)}

@@ -14,6 +14,15 @@ import { useFormContext, Controller } from 'react-hook-form';
 import LanguageSelectCustom from '@/components/ui/LanguageSelectCustom';
 import { CountrySelect, GetCountries, StateSelect } from 'react-country-state-city';
 
+type PersonalDetailProps = {
+  setSelected: (selected: string) => void;
+  setHoveredField: (field: string | null) => void;
+  isEdit?: boolean;
+  submitHref?: string;
+  onSubmit?: () => Promise<void>;
+  isSubmitting?: boolean;
+};
+
 const languageOptions = [
   { key: 'English', label: 'English' },
   { key: 'Spanish', label: 'Spanish' },
@@ -30,7 +39,9 @@ const PersonalDetail = ({
   setHoveredField,
   isEdit = false,
   submitHref = '/artist-page/profile-for-artist',
-}) => {
+  onSubmit,
+  isSubmitting = false,
+}: PersonalDetailProps) => {
   const {
     control,
     register,
@@ -495,7 +506,28 @@ const PersonalDetail = ({
         </div>
       </section>
 
-      <div className='w-full flex flex-col md:flex-row justify-center md:justify-end items-center mt-10 gap-4'>
+      <div
+        className={`w-full flex flex-col md:flex-row items-center mt-10 gap-4 ${
+          isEdit ? 'justify-between' : 'justify-center md:justify-end'
+        }`}
+      >
+        {isEdit && (
+          <button
+            onClick={async () => {
+              const isValid = await trigger();
+              if (!isValid) return;
+              if (onSubmit) {
+                await onSubmit();
+              } else {
+                window.location.href = submitHref;
+              }
+            }}
+            disabled={isSubmitting}
+            className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-2 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
+          >
+            {isSubmitting ? 'Updating...' : 'Update'}
+          </button>
+        )}
         {isEdit ? (
           <button
             onClick={async () => {
@@ -514,14 +546,15 @@ const PersonalDetail = ({
               ]);
               if (isValid) setSelected('ProfessionalInformation');
             }}
-            className='flex items-center justify-center w-full md:w-auto text-[#3A98BB] bg-transparent border border-[#3A98BB] font-semibold rounded-[40px] px-12 py-3.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
+            className='flex items-center justify-center w-full md:w-auto text-[#3A98BB] bg-transparent border border-[#3A98BB] font-semibold rounded-[40px] px-12 py-2 hover:bg-[#EAF9FF] transition-colors shadow-none'
+            disabled={isSubmitting}
           >
             Next
           </button>
         ) : (
           <button
             onClick={handleContinue}
-            className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-3.5 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
+            className='flex items-center justify-center w-full md:w-auto text-[#035A7A] font-semibold rounded-[40px] px-12 py-2 bg-[radial-gradient(circle_at_center,#EAF9FF,#CCE7F2)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
           >
             Continue
           </button>
