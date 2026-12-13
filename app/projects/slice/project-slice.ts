@@ -70,10 +70,7 @@ export const projectSlice = (set: ProjectSliceSetter): ProjectSlice => ({
 });
 
 // ---------- Selectors ----------
-// Single value: useAppStore(selectProjects).
-// Multiple fields: wrap in useShallow at the call site, e.g.
-//   const { updateProject, editProject } = useAppStore(useShallow(selectProjectEditor));
-// (useShallow is a hook, so it cannot be called at module level.)
+// Keep selectors in the feature slice; components wrap multi-field selectors in useShallow.
 
 export const selectProjects = (state: ProjectSlice) => state.projects;
 
@@ -87,15 +84,4 @@ export const selectProjectManagement = (state: ProjectSlice) => ({
   deleteProject: state.deleteProject,
   projects: state.projects,
   setEditProject: state.setEditProject,
-});
-
-// Reads the proposal state that the job details page shows next to a project.
-type ProjectProposalState = {
-  activeProposals: Record<string, unknown>;
-  proposalActive: boolean;
-};
-
-export const selectProjectProposalState = (state: ProjectProposalState) => ({
-  activeProposals: state.activeProposals,
-  proposalActive: state.proposalActive,
 });

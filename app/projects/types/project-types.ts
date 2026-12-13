@@ -1,3 +1,6 @@
+import type { ProjectStatus } from '../enums/project-status';
+import type { Roles } from '@/utils/enum';
+
 export type Project = {
   id: number;
   title: string;
@@ -11,7 +14,7 @@ export type Project = {
 
 export type ProjectId = string;
 
-export type ProjectStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
+export { ProjectStatus } from '../enums/project-status';
 
 export type ProjectCurrency = 'USD' | 'EUR' | 'GBP' | 'NGN';
 
@@ -23,7 +26,7 @@ export type ProjectUser = {
   name?: string;
   username?: string;
   userName?: string;
-  role?: string;
+  role?: Roles;
   verified?: boolean;
   avatar?: string;
   location?: string | null;

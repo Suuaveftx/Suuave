@@ -4,14 +4,14 @@ import type { ProjectFormValues } from '../_types';
 
 type SubmissionField = FieldPath<ProjectFormValues>;
 
-const FIELD_MAP: Record<string, [SubmissionField, string]> = {
-  title: ['projectTitle', 'Please enter a title.'],
-  description: ['projectDetails', 'Description must be at least 50 characters.'],
-  skillsRequired: ['fashionDesignerSkills', 'Add at least one required skill.'],
-  designStyle: ['designStyles', 'Add at least one design style.'],
-  budget: ['projectBudget', 'Budget must be at least $1,000.'],
-  projectTimeframe: ['projectTimeframe', 'Enter a valid timeframe.'],
-  currency: ['projectCurrency', 'Select a currency.'],
+const FIELD_MAP: Record<string, SubmissionField> = {
+  title: 'projectTitle',
+  description: 'projectDetails',
+  skillsRequired: 'fashionDesignerSkills',
+  designStyle: 'designStyles',
+  budget: 'projectBudget',
+  projectTimeframe: 'projectTimeframe',
+  currency: 'projectCurrency',
 };
 
 /**
@@ -26,25 +26,23 @@ interface SubmissionErrors {
 }
 
 export const getSubmissionErrors = (error: unknown): SubmissionErrors => {
-  const result = { message: '', skills: '', styles: '', fields: [] };
-  const apiErrors = axios.isAxiosError(error) ? error.response?.data?.errors : null;
+  const response = axios.isAxiosError(error) ? error.response?.data : null;
+  const result = {
+    message: response?.message ?? '',
+    skills: '',
+    styles: '',
+    fields: [] as Array<[SubmissionField, string]>,
+  };
+  const apiErrors = response?.errors;
 
-  if (!Array.isArray(apiErrors) || apiErrors.length === 0) {
-    result.message = 'We could not publish the project. Please check the form and try again.';
-    return result;
-  }
+  if (!Array.isArray(apiErrors)) return result;
 
-  apiErrors.forEach(({ field }) => {
+  apiErrors.forEach(({ field, message }) => {
     const mapped = FIELD_MAP[field];
     if (!mapped) return;
-    const [name, message] = mapped;
-    if (name === 'fashionDesignerSkills') result.skills = message;
-    else if (name === 'designStyles') result.styles = message;
-    else result.fields.push([name, message]);
+    if (mapped === 'fashionDesignerSkills') result.skills = message;
+    else if (mapped === 'designStyles') result.styles = message;
+    else result.fields.push([mapped, message]);
   });
-
-  if (!result.skills && !result.styles && result.fields.length === 0) {
-    result.message = 'Some project details could not be accepted. Please review the form.';
-  }
   return result;
 };

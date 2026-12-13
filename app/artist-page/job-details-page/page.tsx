@@ -4,7 +4,6 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useDisclosure } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import axios from 'axios';
 import { useShallow } from 'zustand/react/shallow';
 import PageContainer from '../../../components/layout/PageContainer';
 import BtnProposals from '../../../components/BtnProposals';
@@ -19,9 +18,15 @@ import {
   useProject,
   useToggleSaveProject,
 } from '@/app/projects/queries/projects.queries';
-import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
+import {
+  getProjectApiErrorMessage,
+  getProjectApiErrorStatus,
+} from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
-import { selectProjectProposalState } from '@/app/projects/slice/project-slice';
+import {
+  selectProjectProposalState,
+  selectProposalActions,
+} from '@/app/projects/slice/proposal-slice';
 import {
   getActiveSavedOverride,
   selectSavedOverrides,
@@ -35,6 +40,9 @@ const JobDetailsPageContent = () => {
   const saveMutation = useToggleSaveProject();
   const { activeProposals, proposalActive } = useAppStore(
     useShallow(selectProjectProposalState)
+  );
+  const { clearProposals, removeProposal } = useAppStore(
+    useShallow(selectProposalActions)
   );
   const {
     isOpen: isWithdrawModalOpen,
@@ -50,12 +58,9 @@ const JobDetailsPageContent = () => {
     getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
     Boolean(project?.isSaved);
 
-  const errorStatus = axios.isAxiosError(projectQuery.error)
-    ? projectQuery.error.response?.status
-    : undefined;
+  const errorStatus = getProjectApiErrorStatus(projectQuery.error);
   const isPermissionDenied = errorStatus === 401 || errorStatus === 403;
   const isNotFound = errorStatus === 404 || !projectId;
-  const isUnavailable = errorStatus !== undefined && errorStatus >= 500;
 
   const handleBookmark = () => {
     if (projectId && !saveMutation.isPending) saveMutation.mutate(projectId);
@@ -77,13 +82,9 @@ const JobDetailsPageContent = () => {
 
   const confirmWithdrawProposal = () => {
     if (projectId) {
-      useAppStore.setState((state) => {
-        const nextProposals = { ...state.activeProposals };
-        delete nextProposals[projectId];
-        return { activeProposals: nextProposals };
-      });
+      removeProposal(projectId);
     } else {
-      useAppStore.setState({ proposalActive: false });
+      clearProposals();
     }
   };
 
@@ -100,13 +101,7 @@ const JobDetailsPageContent = () => {
   }
 
   if (projectQuery.isError || !project) {
-    const heading = isNotFound
-      ? 'Project not found'
-      : isPermissionDenied
-        ? 'You do not have permission to view this project'
-        : isUnavailable
-          ? 'This project is temporarily unavailable'
-          : 'We could not load this project';
+    const heading = 'Could not load project';
 
     return (
       <PageContainer className='pb-20 pt-6'>

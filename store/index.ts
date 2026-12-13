@@ -8,7 +8,7 @@ import { awardsSlice } from './awards-slice';
 import { vaultSlice } from './vault-slice';
 import { projectSlice } from '../app/projects/slice/project-slice';
 import { licenseSlice } from './license-slice';
-import { proposalSlice } from './proposal-slice';
+import { proposalSlice, type ProposalSlice } from '@/app/projects/slice/proposal-slice';
 import { jobSlice } from './job-slice';
 import { disputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { DisputeSlice } from '../app/disputes/slice/dispute-slice';
@@ -31,8 +31,6 @@ type VaultFile = {
   size: number;
   type: string;
 };
-
-type Proposal = Record<string, unknown>;
 
 export type AppStore = {
   activeCategory: string;
@@ -87,15 +85,11 @@ export type AppStore = {
   removeLicense: (productId: string | number) => void;
   hasLicense: (productId: string | number) => boolean;
 
-  activeProposals: Record<string, Proposal>;
-  proposalActive: boolean;
-  addProposal: (jobId: string | number, proposal: Proposal) => void;
-  clearProposals: () => void;
-
   savedJobs: Array<string | number>;
   toggleSaveJob: (jobId: string | number) => void;
   isJobSaved: (jobId: string | number) => boolean;
 } & ProjectSlice &
+  ProposalSlice &
   SavedProjectsSlice &
   DisputeSlice;
 
@@ -112,7 +106,7 @@ export const useAppStore = create<AppStore>()(
       ...projectSlice(set),
       ...savedProjectsSlice(set),
       ...licenseSlice(set, get),
-      ...proposalSlice(set, get),
+      ...proposalSlice(set),
       ...jobSlice(set, get),
       ...disputeSlice(set),
       ...artistProfileForBrandSlice(set),

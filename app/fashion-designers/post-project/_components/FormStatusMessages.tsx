@@ -1,6 +1,5 @@
 'use client';
 
-import axios from 'axios';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 
 interface FormStatusMessagesProps {
@@ -26,11 +25,7 @@ const FormStatusMessages = ({
     )}
     {isApiEditMode && apiProjectError && (
       <p role='alert' className='w-full text-sm text-red-600'>
-        {axios.isAxiosError(apiProjectError) && apiProjectError.response?.status === 403
-          ? 'You do not have permission to edit this project.'
-          : axios.isAxiosError(apiProjectError) && apiProjectError.response?.status === 404
-            ? 'This project is unavailable or no longer exists.'
-            : getProjectApiErrorMessage(apiProjectError)}
+        {getProjectApiErrorMessage(apiProjectError)}
       </p>
     )}
     {submissionError && (

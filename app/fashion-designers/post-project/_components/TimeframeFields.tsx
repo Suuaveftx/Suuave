@@ -4,21 +4,17 @@ import { Input } from '@heroui/react';
 import { Controller } from 'react-hook-form';
 import { responsiveClasses } from '../_constants';
 
-const TimeframeFields = ({ control, isApiEditMode = false, disabled = false }) => (
+const TimeframeFields = ({ control, disabled = false }) => (
   <>
     <Controller
       name='projectTimeframe'
       control={control}
-      rules={
-        isApiEditMode
-          ? {}
-          : {
-              required: 'Please enter a timeframe',
-              validate: (value) =>
-                (/^[1-9]\d*$/.test(String(value)) && Number(value) > 0) ||
-                'Timeframe must be a positive whole number',
-            }
-      }
+      rules={{
+        required: 'Please enter a timeframe',
+        validate: (value) =>
+          (/^[1-9]\d*$/.test(String(value)) && Number(value) > 0) ||
+          'Timeframe must be a positive whole number',
+      }}
       render={({ field, fieldState }) => (
         <Input
           {...field}

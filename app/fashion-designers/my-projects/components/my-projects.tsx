@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import {
   Input,
   Card,
@@ -31,22 +30,7 @@ import ProjectsSkeleton from './ProjectsSkeleton';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { formatProjectBudget } from '@/app/projects/utils/project-formatters';
-
-// API status -> the label/colour the template shows ("Active" in green, ...)
-const STATUS_STYLES = {
-  open: { label: 'Active', color: 'text-[#056D16]' },
-  in_progress: { label: 'In progress', color: 'text-[#035A7A]' },
-  completed: { label: 'Completed', color: 'text-[#767676]' },
-  cancelled: { label: 'Cancelled', color: 'text-[#B42318]' },
-};
-
-const getStatus = (status) =>
-  STATUS_STYLES[status] ?? {
-    label: String(status ?? '').replace(/_/g, ' '),
-    color: 'text-[#767676]',
-  };
-
-const formatBudget = formatProjectBudget;
+import { getProjectStatusStyle } from '@/app/projects/utils/project-status';
 
 const MyProjects = () => {
   const router = useRouter();
@@ -95,17 +79,14 @@ const MyProjects = () => {
   const totalPages = projectList?.pagination.totalPages ?? 0;
   const successMessage = !isSuccessMessageVisible
     ? ''
-    : searchParams.get('created')
-      ? 'Project published successfully.'
-      : searchParams.get('updated')
-        ? 'Project updated successfully.'
-        : '';
+    : searchParams.get('message') ?? '';
 
   const dismissSuccessMessage = () => {
     setIsSuccessMessageVisible(false);
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete('created');
     nextParams.delete('updated');
+    nextParams.delete('message');
     const query = nextParams.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
@@ -132,8 +113,8 @@ const MyProjects = () => {
     setActionError('');
     setActionSuccess('');
     try {
-      await deleteProjectMutation.mutateAsync(projectId);
-      setActionSuccess('Project deleted successfully.');
+      const response = await deleteProjectMutation.mutateAsync(projectId);
+      setActionSuccess(response?.message ?? '');
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
     } finally {
@@ -238,12 +219,7 @@ const MyProjects = () => {
           )}
           {projectsError && (
             <div role='alert' className='py-6 text-center text-sm text-red-600'>
-              {axios.isAxiosError(projectsError) && projectsError.response?.status === 403
-                ? 'You do not have permission to view these projects.'
-                : axios.isAxiosError(projectsError) &&
-                    projectsError.response?.status === 404
-                  ? 'Projects are currently unavailable.'
-                  : getProjectApiErrorMessage(projectsError)}
+              {getProjectApiErrorMessage(projectsError)}
             </div>
           )}
           {isProjectsPending && <ProjectsSkeleton />}
@@ -344,15 +320,15 @@ const MyProjects = () => {
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Status :</span>
                             <span
-                              className={`${getStatus(project.status).color} font-medium`}
+                              className={`${getProjectStatusStyle(project.status).color} font-medium`}
                             >
-                              {getStatus(project.status).label}
+                              {getProjectStatusStyle(project.status).label}
                             </span>
                           </div>
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Budget :</span>
                             <span className='text-[#767676]'>
-                              {formatBudget(project)}
+                              {formatProjectBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -453,8 +429,8 @@ const MyProjects = () => {
 
                           <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Status :</span>
-                            <span className={getStatus(project.status).color}>
-                              {getStatus(project.status).label}
+                            <span className={getProjectStatusStyle(project.status).color}>
+                              {getProjectStatusStyle(project.status).label}
                             </span>
                           </div>
 
@@ -468,7 +444,7 @@ const MyProjects = () => {
                           <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Budget</span>
                             <span className='text-[#222222] font-medium'>
-                              {formatBudget(project)}
+                              {formatProjectBudget(project)}
                             </span>
                           </div>
                           {project.description && (

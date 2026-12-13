@@ -6,6 +6,7 @@ import type {
   DeleteProjectResponse,
   ProjectApiError,
   ProjectApiModel,
+  ProjectApiResponse,
   ProjectDetailApiResponse,
   ProjectFileUploadResponse,
   ProjectId,
@@ -21,6 +22,8 @@ const PROJECTS_ENDPOINT = '/projects';
 export type ProjectListResult = {
   projects: ProjectApiModel[];
   pagination: ProjectPagination;
+  message: string;
+  success: boolean;
 };
 
 export type UploadProjectReferenceInput = {
@@ -30,63 +33,61 @@ export type UploadProjectReferenceInput = {
 
 export async function listProjects(
   params: ProjectListParams = {}
-): Promise<ProjectListResult> {
+): Promise<ProjectsApiResponse> {
   const response = await apiClient.get<ProjectsApiResponse>(PROJECTS_ENDPOINT, {
     params,
   });
-  return response.data.data;
+  return response.data;
 }
 
-export async function getProject(projectId: ProjectId): Promise<ProjectApiModel> {
+export async function getProject(projectId: ProjectId): Promise<ProjectDetailApiResponse> {
   const response = await apiClient.get<ProjectDetailApiResponse>(
     `${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}`
   );
-  const result = response.data.data;
-
-  if ('projectId' in result) {
-    return result;
-  }
-
-  return result.data;
+  return response.data;
 }
 
 export async function createProject(
   input: CreateProjectRequest
-): Promise<CreateProjectResponse['data']> {
+): Promise<CreateProjectResponse> {
   const response = await apiClient.post<CreateProjectResponse>(PROJECTS_ENDPOINT, input);
-  return response.data.data;
+  return response.data;
 }
 
 export async function updateProject(
   projectId: ProjectId,
   input: UpdateProjectRequest
-): Promise<void> {
-  await apiClient.patch(`${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}`, input);
+): Promise<ProjectApiResponse<unknown>> {
+  const response = await apiClient.patch<ProjectApiResponse<unknown>>(
+    `${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}`,
+    input
+  );
+  return response.data;
 }
 
 export async function deleteProject(
   projectId: ProjectId
-): Promise<DeleteProjectResponse['data']> {
+): Promise<DeleteProjectResponse | undefined> {
   const response = await apiClient.delete<DeleteProjectResponse>(
     `${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}`
   );
   // A successful delete may come back without a body (e.g. 204)
-  return response.data?.data;
+  return response.data;
 }
 
 export async function toggleSaveProject(
   projectId: ProjectId
-): Promise<ToggleSaveProjectResponse['data']> {
+): Promise<ToggleSaveProjectResponse> {
   const response = await apiClient.post<ToggleSaveProjectResponse>(
     `${PROJECTS_ENDPOINT}/${encodeURIComponent(projectId)}/save`
   );
-  return response.data.data;
+  return response.data;
 }
 
 export async function uploadProjectReference({
   file,
   projectId,
-}: UploadProjectReferenceInput): Promise<ProjectFileUploadResponse['data']> {
+}: UploadProjectReferenceInput): Promise<ProjectFileUploadResponse> {
   const formData = new FormData();
   formData.append('file', file);
   formData.append('fileableType', 'project');
@@ -99,20 +100,17 @@ export async function uploadProjectReference({
       headers: { 'Content-Type': 'multipart/form-data' },
     }
   );
-  return response.data.data;
+  return response.data;
 }
 
 export function getProjectApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError<ProjectApiError>(error)) {
     const response = error.response?.data;
-    const validationMessage = response?.errors?.map((item) => item.message).join(' ');
-
     return (
-      validationMessage ||
-      response?.error ||
       response?.message ||
-      error.message ||
-      'Unable to complete the project request. Please try again.'
+      response?.errors?.map((item) => item.message).join(' ') ||
+      response?.error ||
+      ''
     );
   }
 
@@ -120,5 +118,9 @@ export function getProjectApiErrorMessage(error: unknown): string {
     return error.message;
   }
 
-  return 'Unable to complete the project request. Please try again.';
+  return '';
+}
+
+export function getProjectApiErrorStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
 }

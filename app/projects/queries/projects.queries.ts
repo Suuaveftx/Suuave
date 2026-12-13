@@ -29,10 +29,23 @@ export const projectQueryKeys = {
   detail: (projectId: ProjectId) => [...projectQueryKeys.details(), projectId] as const,
 };
 
+const toProjectListResult = (
+  response: Awaited<ReturnType<typeof listProjects>>
+): ProjectListResult => ({
+  ...response.data,
+  message: response.message,
+  success: response.success,
+});
+
+const toProjectModel = (response: Awaited<ReturnType<typeof getProject>>) => {
+  const result = response.data;
+  return 'projectId' in result ? result : result.data;
+};
+
 export function useProjects(params: ProjectListParams = {}) {
   return useQuery({
     queryKey: projectQueryKeys.list(params),
-    queryFn: () => listProjects(params),
+    queryFn: async () => toProjectListResult(await listProjects(params)),
     placeholderData: (previousData) => previousData,
   });
 }
@@ -52,11 +65,12 @@ export function useAllProjects(params: Omit<ProjectListParams, 'page' | 'limit'>
       { ...params, limit: MAX_PAGE_SIZE, scope: 'all' },
     ],
     queryFn: async (): Promise<ProjectListResult> => {
-      const first = await listProjects({ ...params, page: 1, limit: MAX_PAGE_SIZE });
+      const firstResponse = await listProjects({ ...params, page: 1, limit: MAX_PAGE_SIZE });
+      const first = toProjectListResult(firstResponse);
       const lastPage = Math.min(first.pagination.totalPages, MAX_PAGES);
       const rest = await Promise.all(
         Array.from({ length: Math.max(0, lastPage - 1) }, (_, i) =>
-          listProjects({ ...params, page: i + 2, limit: MAX_PAGE_SIZE })
+          listProjects({ ...params, page: i + 2, limit: MAX_PAGE_SIZE }).then(toProjectListResult)
         )
       );
       const projects = [first, ...rest].flatMap((result) => result.projects);
@@ -68,6 +82,8 @@ export function useAllProjects(params: Omit<ProjectListParams, 'page' | 'limit'>
           limit: Math.max(1, projects.length),
           totalPages: 1,
         },
+        message: first.message,
+        success: first.success,
       };
     },
   });
@@ -83,7 +99,7 @@ export function useProject(projectId: ProjectId | null | undefined) {
         throw new Error('A project ID is required to fetch project details.');
       }
 
-      return getProject(projectId);
+      return getProject(projectId).then(toProjectModel);
     },
     enabled: Boolean(projectId),
   });
@@ -258,7 +274,8 @@ export function useToggleSaveProject() {
       );
       useAppStore.getState().restoreSavedOverride(projectId, context?.previousOverride);
     },
-    onSuccess: (savedProject, projectId) => {
+    onSuccess: (response, projectId) => {
+      const savedProject = response.data;
       // The server's answer to the toggle is final: remember it across refreshes.
       useAppStore.getState().setSavedOverride(projectId, savedProject.isSaved);
       const currentLists = queryClient.getQueriesData<ProjectListResult>({

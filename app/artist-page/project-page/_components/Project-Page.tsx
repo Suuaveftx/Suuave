@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import axios from 'axios';
 import { Pagination } from '@heroui/react';
 import { FaBookmark, FaRegBookmark, FaShareAlt } from 'react-icons/fa';
 import { FaRegClock } from 'react-icons/fa6';
@@ -14,12 +13,20 @@ import {
   useProjects,
   useToggleSaveProject,
 } from '@/app/projects/queries/projects.queries';
-import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
+import {
+  getProjectApiErrorMessage,
+  getProjectApiErrorStatus,
+} from '@/app/projects/api/projects';
 import {
   formatProjectBudgetWithSymbol,
   formatProjectTimeline,
 } from '@/app/projects/utils/project-formatters';
 import type { ProjectFilter } from '@/app/projects/types/project-types';
+import { formatTimeAgo } from '@/app/projects/utils/project-date';
+import {
+  getProjectStatusClassName,
+  getProjectStatusStyle,
+} from '@/app/projects/utils/project-status';
 import { useAppStore } from '@/store';
 import {
   applySavedOverrides,
@@ -30,50 +37,8 @@ const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
 ];
 
-const getStatusClassName = (status) => {
-  switch (status) {
-    case 'open':
-      return 'text-green-700';
-    case 'in_progress':
-      return 'text-blue-700';
-    case 'completed':
-      return 'text-gray-600';
-    case 'cancelled':
-      return 'text-red-700';
-    default:
-      return 'text-gray-600';
-  }
-};
-
-const getStatusLabel = (status) => {
-  if (status === 'open') return 'Active';
-  return String(status ?? '').replace(/_/g, ' ');
-};
-
 const PAGE_SIZE = 10;
 const DESCRIPTION_PREVIEW_CHARS = 250;
-
-const TIME_UNITS: [string, number][] = [
-  ['year', 31536000],
-  ['month', 2592000],
-  ['week', 604800],
-  ['day', 86400],
-  ['hour', 3600],
-  ['minute', 60],
-];
-
-const timeAgo = (value?: string) => {
-  const date = new Date(value ?? '');
-  if (Number.isNaN(date.getTime())) return '';
-  const seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
-  for (const [name, size] of TIME_UNITS) {
-    if (seconds >= size) {
-      const count = Math.floor(seconds / size);
-      return `Posted ${count} ${name}${count > 1 ? 's' : ''} ago`;
-    }
-  }
-  return 'Posted just now';
-};
 
 // Proposals icon from the design: a rounded panel with a second layer peeking out
 // behind it (top and right edge) and small bars inside.
@@ -220,20 +185,9 @@ const ProjectPage = ({ search = '' }) => {
   };
 
   const queryError = activeQuery.error;
-  const statusCode = axios.isAxiosError(queryError)
-    ? queryError.response?.status
-    : undefined;
+  const statusCode = getProjectApiErrorStatus(queryError);
   const isPermissionDenied = statusCode === 401 || statusCode === 403;
-  const isUnavailable = statusCode >= 500;
-  const saveErrorStatus = axios.isAxiosError(saveMutation.error)
-    ? saveMutation.error.response?.status
-    : undefined;
-  const saveErrorMessage =
-    saveErrorStatus === 401
-      ? 'Please sign in with an artist account to save projects.'
-      : saveErrorStatus === 403
-        ? 'Only artist accounts can save projects.'
-        : getProjectApiErrorMessage(saveMutation.error);
+  const saveErrorMessage = getProjectApiErrorMessage(saveMutation.error);
 
   return (
     <section className='w-full max-w-full overflow-x-hidden pb-6'>
@@ -275,13 +229,7 @@ const ProjectPage = ({ search = '' }) => {
         </div>
       ) : activeQuery.isError ? (
         <div className='rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center'>
-          <h2 className='font-semibold text-[#222222]'>
-            {isPermissionDenied
-              ? 'You do not have permission to browse projects'
-              : isUnavailable
-                ? 'Projects are temporarily unavailable'
-                : 'We could not load projects'}
-          </h2>
+          <h2 className='font-semibold text-[#222222]'>Could not load projects</h2>
           <p className='mt-2 text-sm text-gray-600'>
             {getProjectApiErrorMessage(queryError)}
           </p>
@@ -353,9 +301,9 @@ const ProjectPage = ({ search = '' }) => {
               <p className='text-xs leading-4 text-[#878787]'>
                 Job Status:{' '}
                 <span
-                  className={`font-medium capitalize ${getStatusClassName(project.status)}`}
+                  className={`font-medium capitalize ${getProjectStatusClassName(project.status)}`}
                 >
-                  {getStatusLabel(project.status)}
+                  {getProjectStatusStyle(project.status).label}
                 </span>
               </p>
               <Link
@@ -366,7 +314,9 @@ const ProjectPage = ({ search = '' }) => {
                   {project.title}
                 </h2>
               </Link>
-              <p className='mt-1 text-sm text-gray-500'>{timeAgo(project.postedAt)}</p>
+              <p className='mt-1 text-sm text-gray-500'>
+                {formatTimeAgo(project.postedAt, 'Posted ')}
+              </p>
               <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
                 {project.description &&
                 project.description.length > DESCRIPTION_PREVIEW_CHARS ? (

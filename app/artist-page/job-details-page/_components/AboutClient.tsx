@@ -5,15 +5,8 @@ import { FaStar, FaRegUser } from 'react-icons/fa6';
 import { MdLocationPin, MdOutlineMailOutline, MdOutlinePhone } from 'react-icons/md';
 import { LuCreditCard } from 'react-icons/lu';
 import type { ProjectApiModel } from '@/app/projects/types/project-types';
-
-// Same card as components/Abouttheclient.js, but filled from the project's client data.
-const formatMemberSince = (value?: string) => {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const month = date.toLocaleDateString('en-GB', { month: 'long' });
-  return `${date.getDate()} ${month}, ${date.getFullYear()}`;
-};
+import { formatMemberSince } from '@/app/projects/utils/project-date';
+import { Roles } from '@/utils/enum';
 
 const iconClass = 'w-4 h-4';
 
@@ -77,7 +70,7 @@ const AboutClient = ({ project }: AboutClientProps) => {
           </Link>
         </div>
         <div className='flex flex-col gap-2 mb-6 items-start'>
-          {user.role === 'brand' && (
+          {user.role === Roles.brand && (
             <h5 className='font-medium text-[14px] text-[#2E2E2E]'>Fashion Brand</h5>
           )}
 
