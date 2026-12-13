@@ -96,9 +96,7 @@ const PostProjectForm = () => {
           : editProject.timeframe
       ),
       projectCurrency: toInputValue(projectToEdit.currency) || 'USD',
-      durationType: isApiEditMode
-        ? apiProject.durationType ?? apiProject.duration_type ?? 'days'
-        : 'days',
+      durationType: 'days',
     });
   }, [isEditMode, isApiEditMode, apiProject, editProject, reset]);
 
