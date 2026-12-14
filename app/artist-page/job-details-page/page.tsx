@@ -43,7 +43,7 @@ const JobDetailsPageContent = () => {
   const withdrawMutation = useWithdrawProposal();
   const { removeProposal } = useAppStore(useShallow(selectProposalActions));
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const [withdrawn, setWithdrawn] = useState(false);
+  const [withdrawnMessage, setWithdrawnMessage] = useState('');
 
   const project = projectQuery.data;
   const proposalSubmitted = Boolean(appliedProposal);
@@ -89,9 +89,9 @@ const JobDetailsPageContent = () => {
   const confirmWithdrawProposal = () => {
     if (!appliedProposal || !projectId) return;
     withdrawMutation.mutate(appliedProposal.proposalId, {
-      onSuccess: () => {
+      onSuccess: (response) => {
         removeProposal(projectId);
-        setWithdrawn(true);
+        setWithdrawnMessage(response?.message ?? '');
         onClose();
       },
     });
@@ -213,12 +213,12 @@ const JobDetailsPageContent = () => {
           </div>
         </div>
 
-        {withdrawn && (
+        {withdrawnMessage && (
           <p
             role='status'
             className='mt-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800'
           >
-            Your proposal was withdrawn.
+            {withdrawnMessage}
           </p>
         )}
 

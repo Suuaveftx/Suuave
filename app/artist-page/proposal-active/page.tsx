@@ -57,10 +57,12 @@ const ProposalActiveContent = () => {
   const confirmWithdrawProposal = () => {
     if (!proposalId) return;
     withdrawMutation.mutate(proposalId, {
-      onSuccess: () => {
+      onSuccess: (response) => {
         if (projectId) removeProposal(projectId);
         onClose();
-        router.push('/artist-page/my-proposals?withdrawn=1');
+        router.push(
+          `/artist-page/my-proposals?message=${encodeURIComponent(response?.message ?? '')}`
+        );
       },
     });
   };

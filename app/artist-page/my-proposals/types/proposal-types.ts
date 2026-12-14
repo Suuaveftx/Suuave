@@ -1,10 +1,26 @@
-export type ProposalStatus =
-  | 'pending'
-  | 'active'
-  | 'withdrawn'
-  | 'rejected'
-  | 'accepted'
-  | string;
+import type { ProjectApiModel } from '@/app/projects/types/project-types';
+import type { ProposalStatusValue } from '../enums/proposal-status';
+
+export type { ProposalStatusValue as ProposalStatus } from '../enums/proposal-status';
+
+export type ProposalFormValues = {
+  coverLetter: string;
+  amount: number;
+  duration: number;
+  workSamples: File[];
+  removeWorkSamples: string[];
+};
+
+export type ProposalFormErrors = Partial<Record<'coverLetter' | 'projectId' | 'amount' | 'duration', string>>;
+
+export type ProposalFormProps = {
+  project: ProjectApiModel;
+  initialProposal?: Proposal;
+  isSubmitting: boolean;
+  errorMessage?: string;
+  isLocked?: boolean;
+  onSubmit: (values: ProposalFormValues) => void;
+};
 
 export type ProposalProject = {
   projectId: string;
@@ -21,7 +37,7 @@ export type Proposal = {
   amount: number;
   duration: number;
   work_sample: string[];
-  status: ProposalStatus;
+  status: ProposalStatusValue;
   createdAt: string;
   project: ProposalProject;
 };
@@ -39,6 +55,13 @@ export type ProposalPagination = {
 export type ProposalListResult = {
   proposals: Proposal[];
   pagination: ProposalPagination;
+  message?: string;
+};
+
+export type ProposalApiResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
 };
 
 export type ProposalSort = 'newest' | 'oldest';

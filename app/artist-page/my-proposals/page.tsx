@@ -20,8 +20,7 @@ const MyProposalsContent = () => {
           </h1>
         </div>
         <ProposalTables
-          updated={searchParams.get('updated') === '1'}
-          withdrawn={searchParams.get('withdrawn') === '1'}
+          message={searchParams.get('message') ?? undefined}
         />
       </PageContainer>
     </div>

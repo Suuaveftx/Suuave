@@ -41,19 +41,6 @@ export const formatListDate = (value: string) => {
   });
 };
 
-export const getJobStatus = (status?: string) => {
-  switch (status) {
-    case 'in_progress':
-      return { label: 'In progress', color: 'text-[#035A7A]' };
-    case 'completed':
-      return { label: 'Completed', color: 'text-[#767676]' };
-    case 'cancelled':
-      return { label: 'Cancelled', color: 'text-[#B42318]' };
-    default:
-      return { label: 'Active', color: 'text-[#056D16]' };
-  }
-};
-
 export const fileNameFromUrl = (url: string) => {
   const last = String(url).split('?')[0].split('/').pop() || String(url);
   try {

@@ -15,13 +15,13 @@ import Link from "next/link";
 type ProposalPopUpProps = {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  clientName?: string;
+  successMessage: string;
 };
 
 const ProposalPopUpMobile = ({
   isOpen,
   onOpenChange,
-  clientName = 'the client',
+  successMessage,
 }: ProposalPopUpProps) => {
   return (
     <>
@@ -57,7 +57,7 @@ const ProposalPopUpMobile = ({
                   Proposal Sent!
                 </h1>
                 <p className="text-[#767676] font-normal text-sm">
-                  Your proposal has been sent to {clientName}.
+                  {successMessage}
                 </p>
               </ModalBody>
               <ModalFooter className="w-full flex justify-center">

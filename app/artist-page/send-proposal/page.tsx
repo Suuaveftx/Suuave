@@ -12,8 +12,8 @@ import ProposalPopUp from './_components/ProposalPopUp';
 import ProposalPopUpMobile from './_components/ProposalPopUpMobile';
 import ProposalForm, {
   PROPOSAL_FORM_ID,
-  type ProposalFormValues,
 } from './_components/ProposalForm';
+import type { ProposalFormValues } from '../my-proposals/types/proposal-types';
 
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useProject } from '@/app/projects/queries/projects.queries';
@@ -52,6 +52,7 @@ const SendProposalPageContent = () => {
 
   const isEditMode = Boolean(proposalId);
   const [isSentOpen, setIsSentOpen] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState('');
 
   const handleCancel = () => {
     router.push(
@@ -78,10 +79,11 @@ const SendProposalPageContent = () => {
           removeWorkSamples: values.removeWorkSamples,
         },
         {
-          onSuccess: () => {
+          onSuccess: (response) => {
             addProposal(projectId, { proposalId, status: proposal.status });
-
-            router.push('/artist-page/my-proposals?updated=1');
+            router.push(
+              `/artist-page/my-proposals?message=${encodeURIComponent(response.message)}`
+            );
           },
         }
       );
@@ -99,12 +101,13 @@ const SendProposalPageContent = () => {
         workSamples: values.workSamples,
       },
       {
-        onSuccess: (submittedProposal) => {
+        onSuccess: (response) => {
+          const submittedProposal = response.data;
           addProposal(projectId, {
             proposalId: submittedProposal.proposalId,
             status: submittedProposal.status,
           });
-
+          setSubmissionMessage(response.message);
           setIsSentOpen(true);
         },
       }
@@ -291,13 +294,13 @@ const SendProposalPageContent = () => {
       <ProposalPopUp
         isOpen={isSentOpen}
         onOpenChange={handleSentOpenChange}
-        clientName={project.user?.name}
+        successMessage={submissionMessage}
       />
 
       <ProposalPopUpMobile
         isOpen={isSentOpen}
         onOpenChange={handleSentOpenChange}
-        clientName={project.user?.name}
+        successMessage={submissionMessage}
       />
     </PageContainer>
   );

@@ -37,38 +37,24 @@ const statusColors = {
   Inactive: 'text-red-500',
 } as const;
 
-type Notice = 'updated' | 'withdrawn' | 'deleted';
-
-const NOTICE_TEXT: Record<Notice, string> = {
-  updated: 'Your proposal was updated successfully.',
-  withdrawn: 'Your proposal was withdrawn.',
-  deleted: 'Your proposal was deleted.',
-};
-
 type ProposalTablesProps = {
-  updated?: boolean;
-  withdrawn?: boolean;
+  message?: string;
 };
 
-const ProposalTables = ({ updated = false, withdrawn = false }: ProposalTablesProps) => {
+const ProposalTables = ({ message }: ProposalTablesProps) => {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<ProposalSort>('newest');
 
-  const incomingNotice: Notice | null = updated
-    ? 'updated'
-    : withdrawn
-      ? 'withdrawn'
-      : null;
-  const [notice, setNotice] = useState<Notice | null>(incomingNotice);
+  const [notice, setNotice] = useState<string | null>(message ?? null);
 
   // Show the message once: take it from the URL, clean the URL so a refresh or
   // revisit does not bring it back, then hide it after a few seconds.
   useEffect(() => {
-    if (!incomingNotice) return;
-    setNotice(incomingNotice);
+    if (!message) return;
+    setNotice(message);
     router.replace('/artist-page/my-proposals', { scroll: false });
-  }, [incomingNotice, router]);
+  }, [message, router]);
 
   useEffect(() => {
     if (!notice) return;
@@ -127,10 +113,10 @@ const ProposalTables = ({ updated = false, withdrawn = false }: ProposalTablesPr
     if (!proposalToWithdraw) return;
     const target = proposalToWithdraw;
     withdrawMutation.mutate(target.id, {
-      onSuccess: () => {
+      onSuccess: (response) => {
         const projectId = target.project?.projectId ?? target.projectId;
         if (projectId) removeProposal(projectId);
-        setNotice('deleted');
+        setNotice(response?.message ?? null);
         setProposalToWithdraw(null);
         onClose();
       },
@@ -147,7 +133,7 @@ const ProposalTables = ({ updated = false, withdrawn = false }: ProposalTablesPr
           role='status'
           className='mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800'
         >
-          {NOTICE_TEXT[notice]}
+          {notice}
         </p>
       )}
 

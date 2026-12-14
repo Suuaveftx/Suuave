@@ -9,11 +9,11 @@ import {
   formatMoney,
   formatPostedDate,
   getCurrencySymbol,
-  getJobStatus,
   getPayout,
 } from '../../my-proposals/utils/proposal-formatters';
 import type { Proposal } from '../../my-proposals/types/proposal-types';
 import type { ProjectApiModel } from '@/app/projects/types/project-types';
+import { getProjectStatusStyle } from '@/app/projects/utils/project-status';
 
 type ProposalActiveProps = {
   proposal: Proposal;
@@ -45,7 +45,7 @@ const ProposalActive = ({
   const files = Array.isArray(proposal?.work_sample) ? proposal.work_sample : [];
 
   const jobTitle = project?.title || proposal?.project?.title || 'Project';
-  const jobStatus = getJobStatus(project?.status);
+  const jobStatus = getProjectStatusStyle(project?.status);
   const postedDate = formatPostedDate(project?.postedAt);
   const fullText = project?.description || 'No project brief was provided.';
   const needsPreview = fullText.length > PREVIEW_LENGTH;

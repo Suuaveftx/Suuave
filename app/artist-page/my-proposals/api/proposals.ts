@@ -2,17 +2,12 @@ import axios from 'axios';
 import { apiClient } from '@/lib/axios';
 import type {
   Proposal,
+  ProposalApiResponse,
   ProposalInput,
   ProposalListParams,
   ProposalListResult,
   UpdateProposalInput,
 } from '../types/proposal-types';
-
-type ApiEnvelope<T> = {
-  success: boolean;
-  message?: string;
-  data: T;
-};
 
 type SubmitProposalResponse = {
   proposalId: string;
@@ -25,11 +20,18 @@ type SubmitProposalResponse = {
   createdAt: string;
 };
 
-function unwrapData<T>(response: ApiEnvelope<T> | T): T {
+function unwrapData<T>(response: ProposalApiResponse<T> | T): T {
   if (typeof response === 'object' && response !== null && 'data' in response) {
     return response.data as T;
   }
   return response as T;
+}
+
+function preserveResponse<T>(response: ProposalApiResponse<T> | T): ProposalApiResponse<T> {
+  if (typeof response === 'object' && response !== null && 'data' in response) {
+    return response as ProposalApiResponse<T>;
+  }
+  return { success: true, message: '', data: response as T };
 }
 
 function appendProposalFields(
@@ -46,7 +48,7 @@ export async function listMyProposals(
   params: ProposalListParams
 ): Promise<ProposalListResult> {
   const response = await apiClient.get<
-    ApiEnvelope<ProposalListResult | Proposal[]> & {
+    ProposalApiResponse<ProposalListResult | Proposal[]> & {
       pagination?: ProposalListResult['pagination'];
     }
   >('/proposals/my-proposals', { params });
@@ -56,11 +58,11 @@ export async function listMyProposals(
 
   const pagination =
     (!Array.isArray(data) ? data?.pagination : undefined) ?? body.pagination ?? {};
-  return { proposals, pagination };
+  return { proposals, pagination, message: body.message };
 }
 
 export async function getProposal(proposalId: string): Promise<Proposal> {
-  const response = await apiClient.get<ApiEnvelope<Proposal> | Proposal>(
+  const response = await apiClient.get<ProposalApiResponse<Proposal> | Proposal>(
     `/proposals/${encodeURIComponent(proposalId)}`
   );
   return unwrapData(response.data);
@@ -68,30 +70,42 @@ export async function getProposal(proposalId: string): Promise<Proposal> {
 
 export async function submitProposal(
   input: ProposalInput
-): Promise<SubmitProposalResponse> {
+): Promise<ProposalApiResponse<SubmitProposalResponse>> {
   const formData = new FormData();
   formData.append('projectId', input.projectId);
   appendProposalFields(formData, input);
-  const response = await apiClient.post<ApiEnvelope<SubmitProposalResponse>>(
+  const response = await apiClient.post<ProposalApiResponse<SubmitProposalResponse>>(
     '/proposals',
     formData,
     { headers: { 'Content-Type': 'multipart/form-data' } }
   );
-  return unwrapData(response.data);
+  return preserveResponse(response.data);
 }
 
-export async function updateProposal(input: UpdateProposalInput): Promise<void> {
+export async function updateProposal(
+  input: UpdateProposalInput
+): Promise<ProposalApiResponse<unknown>> {
   const formData = new FormData();
   formData.append('proposalId', input.proposalId);
   appendProposalFields(formData, input);
   input.removeWorkSamples.forEach((url) => formData.append('removeWorkSample', url));
-  await apiClient.put(`/proposals/${encodeURIComponent(input.proposalId)}`, formData, {
+  const response = await apiClient.put<ProposalApiResponse<unknown>>(
+    `/proposals/${encodeURIComponent(input.proposalId)}`,
+    formData,
+    {
     headers: { 'Content-Type': 'multipart/form-data' },
-  });
+    }
+  );
+  return preserveResponse(response.data);
 }
 
-export async function withdrawProposal(proposalId: string): Promise<void> {
-  await apiClient.patch(`/proposals/${encodeURIComponent(proposalId)}/withdraw`);
+export async function withdrawProposal(
+  proposalId: string
+): Promise<ProposalApiResponse<unknown> | undefined> {
+  const response = await apiClient.patch<ProposalApiResponse<unknown> | undefined>(
+    `/proposals/${encodeURIComponent(proposalId)}/withdraw`
+  );
+  return response.data ? preserveResponse(response.data) : undefined;
 }
 
 export function getProposalApiErrorMessage(error: unknown): string {
@@ -108,10 +122,10 @@ export function getProposalApiErrorMessage(error: unknown): string {
       response?.error ||
       response?.message ||
       error.message ||
-      'Unable to complete the proposal request. Please try again.'
+      ''
     );
   }
 
   if (error instanceof Error) return error.message;
-  return 'Unable to complete the proposal request. Please try again.';
+  return '';
 }

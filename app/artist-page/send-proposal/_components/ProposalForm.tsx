@@ -5,40 +5,24 @@ import { Paperclip, X } from 'lucide-react';
 import Link from 'next/link';
 import { Input } from '@heroui/react';
 import { IoMdInformationCircleOutline } from 'react-icons/io';
+import type {
+  ProposalFormErrors,
+  ProposalFormProps,
+  ProposalFormValues,
+} from '../../my-proposals/types/proposal-types';
+import { getProposalFormErrors } from '../../my-proposals/utils/proposal-validation';
 import {
   PREVIEW_LENGTH,
   fileNameFromUrl,
   formatMoney,
   formatPostedDate,
   getCurrencySymbol,
-  getJobStatus,
   getPayout,
 } from '../../my-proposals/utils/proposal-formatters';
-import type { Proposal } from '../../my-proposals/types/proposal-types';
-import type { ProjectApiModel } from '@/app/projects/types/project-types';
-
-export type ProposalFormValues = {
-  coverLetter: string;
-  amount: number;
-  duration: number;
-  workSamples: File[];
-  removeWorkSamples: string[];
-};
+import { getProjectStatusStyle } from '@/app/projects/utils/project-status';
 
 // The sidebar / sticky-footer buttons on the page submit this form by id.
 export const PROPOSAL_FORM_ID = 'proposal-form';
-
-type ProposalFormProps = {
-  project: ProjectApiModel;
-  initialProposal?: Proposal;
-  isSubmitting: boolean;
-  errorMessage?: string;
-  isLocked?: boolean;
-  onSubmit: (values: ProposalFormValues) => void;
-};
-
-const projectIdPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ProposalForm = ({
   project,
@@ -63,20 +47,20 @@ const ProposalForm = ({
     initialProposal?.work_sample ?? []
   );
   const [removeWorkSamples, setRemoveWorkSamples] = useState<string[]>([]);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<ProposalFormErrors>({});
 
   const isDisabled = isLocked || isSubmitting;
   const symbol = getCurrencySymbol(project.currency);
   const parsedAmount = Number(amount);
   const formattedPayout = formatMoney(symbol, getPayout(parsedAmount));
 
-  const jobStatus = getJobStatus(project.status);
+  const jobStatus = getProjectStatusStyle(project.status);
   const postedDate = formatPostedDate(project.postedAt);
   const fullText = project.description || 'No project brief was provided.';
   const needsPreview = fullText.length > PREVIEW_LENGTH;
   const previewText = fullText.substring(0, PREVIEW_LENGTH);
 
-  const clearError = (field: string) =>
+  const clearError = (field: keyof ProposalFormErrors) =>
     setErrors((current) => {
       if (!current[field]) return current;
       const { [field]: _cleared, ...rest } = current;
@@ -86,22 +70,12 @@ const ProposalForm = ({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isDisabled) return;
-    const nextErrors: Record<string, string> = {};
-
-    if (!coverLetter.trim()) {
-      nextErrors.coverLetter = 'Please write a cover letter.';
-    }
-    if (!projectIdPattern.test(project.projectId)) {
-      nextErrors.projectId =
-        'This project has an invalid ID. Return to Jobs and open a project again.';
-    }
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
-      nextErrors.amount = 'Enter an amount greater than zero.';
-    }
-    if (!Number.isInteger(days) || days <= 0) {
-      nextErrors.duration = 'Enter a whole number of days greater than zero.';
-    }
-
+    const nextErrors = getProposalFormErrors({
+      coverLetter,
+      projectId: project.projectId,
+      amount: parsedAmount,
+      duration: days,
+    });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
