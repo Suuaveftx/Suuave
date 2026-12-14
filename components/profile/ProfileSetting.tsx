@@ -81,11 +81,6 @@ const ProfileSetting = ({
             className='hidden'
             disabled={isUploadingImage}
           />
-          {isUploadingImage && (
-            <p className='text-sm text-[#035A7A]' role='status'>
-              Uploading profile photo...
-            </p>
-          )}
         </div>
         <div className='flex flex-col items-center md:items-start gap-1'>
           <h2 className='font-bold text-2xl text-black tracking-tight'>

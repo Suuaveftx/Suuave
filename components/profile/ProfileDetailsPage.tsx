@@ -1,6 +1,7 @@
 'use client';
 
-import { ChangeEvent, useEffect, useState } from 'react';
+import axios from 'axios';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { addToast } from '@heroui/react';
 import { FormProvider, useForm } from 'react-hook-form';
 import PersonalDetail from '@/app/artist-page/personal-details/_components/PersonalDetail';
@@ -18,6 +19,7 @@ import {
 } from '@/lib/api-integration-helper';
 import { getErrorMessage } from '@/utils/utils';
 import { Roles } from '@/utils/enum';
+import { useRouter } from 'next/navigation';
 
 type ProfileDetailsPageProps = {
   role: Roles;
@@ -36,11 +38,17 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   const [isSavingImage, setIsSavingImage] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
   const [hoveredField, setHoveredField] = useState<string | null>(null);
+
+  const router = useRouter();
+
   const { data, isLoading, isError, error, refetch, isRefetching } = useGetProfile();
   const uploadMutation = useUploadFile();
   const updateMutation = useUpdateProfile();
   const updateImageMutation = useUpdateGeneralProfile();
-  const profile = data?.data;
+  const isProfileNotFound =
+    isError && axios.isAxiosError(error) && error.response?.status === 404;
+  const profile = isProfileNotFound ? undefined : data?.data;
+  const initializedNotFoundProfile = useRef(false);
 
   const methods = useForm({
     defaultValues: {
@@ -82,8 +90,19 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   });
 
   useEffect(() => {
+    if (isProfileNotFound) {
+      if (!initializedNotFoundProfile.current) {
+        methods.reset();
+        setPreview('');
+        initializedNotFoundProfile.current = true;
+      }
+      setProfileReady(true);
+      return;
+    }
+
     if (!profile || profileReady) return;
 
+    initializedNotFoundProfile.current = false;
     const nameParts = (profile.user?.name || '').trim().split(/\s+/).filter(Boolean);
     const firstName = nameParts[0] || '';
     const lastName = nameParts.slice(1).join(' ');
@@ -132,12 +151,19 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     });
     setPreview(profile.user?.image || '');
     setProfileReady(true);
-  }, [methods, profile, profileReady]);
+  }, [isProfileNotFound, methods, profile, profileReady]);
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !profile?.id) return;
+    if (!file) {
+      addToast({
+        title: 'No file selected',
+        description: 'Please select a file to upload.',
+        color: 'foreground',
+      });
+      return;
+    }
 
     const previousPreview = preview;
     const localPreview = URL.createObjectURL(file);
@@ -148,14 +174,15 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
       const uploadedFile = await uploadMutation.mutateAsync({
         file,
         fileableType: 'profile',
-        fileableId: profile.id,
+        fileableId: !isProfileNotFound ? profile.id : `${Date.now()}`,
       });
       uploadComplete = true;
-      await updateImageMutation.mutateAsync({ image: uploadedFile.storage_url });
       setPreview(uploadedFile.storage_url);
+      if (!isProfileNotFound) {
+        await updateImageMutation.mutateAsync({ image: uploadedFile.storage_url });
+      }
       addToast({
         title: 'Profile photo uploaded',
-        description: 'Your new profile photo is ready.',
         color: 'success',
       });
     } catch (uploadError) {
@@ -223,8 +250,14 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
           position: values.role || '',
         }),
       });
-      setSelected('PersonalDetail');
-      setStep(1);
+      // setStep(1);
+      if (isProfileNotFound) {
+        await updateImageMutation.mutateAsync({ image: preview });
+        router.push('/artist-page/project-page');
+      } else {
+        setSelected('PersonalDetail');
+        setStep(1);
+      }
       addToast({
         title: 'Profile updated',
         description: 'Your profile changes have been saved.',
@@ -239,8 +272,10 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     }
   };
 
-  if (isLoading || (profile && !profileReady)) return <ProfileSettingsSkeleton />;
-  if (isError || !profile) {
+  if (isLoading || (profile && !profileReady) || (isProfileNotFound && !profileReady)) {
+    return <ProfileSettingsSkeleton />;
+  }
+  if (!isProfileNotFound && (isError || !profile)) {
     return <ProfileError error={error} refetch={refetch} isRefetching={isRefetching} />;
   }
 
@@ -252,9 +287,9 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
       className={className}
       preview={preview}
       handleImageChange={handleImageChange}
-      isUploadingImage={isSavingImage}
+      isUploadingImage={isSavingImage || updateImageMutation.isPending}
       hoveredField={hoveredField || ''}
-      profileImage={profile.user?.image || ''}
+      profileImage={profile?.user?.image || preview}
       step={step}
       setStep={setStep}
     />
@@ -273,7 +308,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                   step={step}
                   setStep={setStep}
                   setHoveredField={setHoveredField}
-                  isEdit
+                  isEdit={!isProfileNotFound}
                   onSubmit={handleProfileUpdate}
                   isSubmitting={updateMutation.isPending}
                 />
@@ -286,7 +321,8 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     <PersonalDetail
                       setSelected={setSelected}
                       setHoveredField={setHoveredField}
-                      isEdit
+                      isEdit={!isProfileNotFound}
+                      isEmailDisabled={!!profile?.user?.email}
                       onSubmit={handleProfileUpdate}
                       isSubmitting={updateMutation.isPending}
                     />
@@ -297,7 +333,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     setSelected={setSelected}
                     setHoveredField={setHoveredField}
                     setStep={setStep}
-                    isEdit
+                    isEdit={!isProfileNotFound}
                     onSubmit={handleProfileUpdate}
                     isSubmitting={updateMutation.isPending}
                   />
@@ -306,10 +342,12 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                   <AwardsCertification
                     setSelected={setSelected}
                     setHoveredField={setHoveredField}
-                    profileId={profile.id}
+                    profileId={profile?.id || ''}
                     onSubmit={handleProfileUpdate}
-                    isSubmitting={updateMutation.isPending}
-                    isEdit
+                    isSubmitting={
+                      updateMutation.isPending || updateImageMutation.isPending
+                    }
+                    isEdit={!isProfileNotFound}
                   />
                 )}
               </>
