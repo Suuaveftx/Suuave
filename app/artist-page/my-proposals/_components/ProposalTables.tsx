@@ -19,7 +19,6 @@ import {
 } from '../utils/proposal-rules';
 import { useAppStore } from '@/store';
 import type { Proposal, ProposalSort } from '../types/proposal-types';
-import { useProposalCount } from '../hooks/use-proposal-count';
 
 const PAGE_SIZE = 10;
 
@@ -63,7 +62,6 @@ const ProposalTables = ({ message }: ProposalTablesProps) => {
   }, [notice]);
 
   const proposalsQuery = useMyProposals({ page, limit: PAGE_SIZE, sort });
-  const { count: proposalCount, isSuccess: countLoaded } = useProposalCount();
   const withdrawMutation = useWithdrawProposal();
   const { removeProposal } = useAppStore(useShallow(selectProposalActions));
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -140,9 +138,7 @@ const ProposalTables = ({ message }: ProposalTablesProps) => {
       {/* Title - desktop only */}
       <div className='hidden w-full border-b-2 text-left lg:mb-[21px] lg:block'>
         <div className='mt-8 flex items-center gap-2 pb-1'>
-          <h1 className='text-[28px] font-bold'>
-            {countLoaded ? `My Proposals (${proposalCount})` : 'My Proposals'}
-          </h1>
+          <h1 className='text-[28px] font-bold'>My Proposals</h1>
         </div>
       </div>
 
