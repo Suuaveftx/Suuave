@@ -5,18 +5,16 @@ import { useSearchParams } from 'next/navigation';
 import ProposalTables from './_components/ProposalTables';
 
 import PageContainer from '../../../components/layout/PageContainer';
-import { useProposalCount } from './hooks/use-proposal-count';
 
 const MyProposalsContent = () => {
   const searchParams = useSearchParams();
-  const { count, isSuccess } = useProposalCount();
 
   return (
     <div id='artist-mobile-proposals-tour' data-tour='artist-proposals'>
       <PageContainer className='pt-0'>
         <div className='mb-4 flex items-center gap-2 lg:hidden'>
           <h1 className='text-[28px] font-bold text-[#222222]'>
-            {isSuccess ? `My Proposals (${count})` : 'My Proposals'}
+            My Proposal
           </h1>
         </div>
         <ProposalTables

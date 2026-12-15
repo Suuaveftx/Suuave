@@ -33,6 +33,8 @@ import {
   applySavedOverrides,
   selectSavedOverrides,
 } from '@/app/projects/slice/saved-projects-slice';
+import { ProposalsIcon } from './ProposalsIcon';
+import { ProjectCardSkeleton } from './ProjectCardSkeleton';
 
 const FILTERS: { value: ProjectFilter; label: string }[] = [
   { value: 'recently', label: 'Recently' },
@@ -40,49 +42,6 @@ const FILTERS: { value: ProjectFilter; label: string }[] = [
 
 const PAGE_SIZE = 10;
 const DESCRIPTION_PREVIEW_CHARS = 250;
-
-// Proposals icon from the design: a rounded panel with a second layer peeking out
-// behind it (top and right edge) and small bars inside.
-const ProposalsIcon = ({ className = '' }: { className?: string }) => (
-  <svg
-    viewBox='0 0 24 24'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    strokeLinecap='round'
-    strokeLinejoin='round'
-    aria-hidden='true'
-    className={className}
-  >
-    <rect x='2.5' y='8.5' width='15' height='11.5' rx='2' />
-    <path d='M6.5 5.5H19a2 2 0 0 1 2 2V16' />
-    <path d='M6.25 17v-1.75M9 17v-4M11.75 17v-2.75M14.5 17v-5' />
-  </svg>
-);
-
-// Mirrors the real project card so nothing jumps when the data arrives.
-const ProjectCardSkeleton = () => (
-  <div className='flex h-full animate-pulse flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm'>
-    <div className='h-3 w-24 rounded bg-gray-200' />
-    <div className='mt-3 h-5 w-3/4 rounded bg-gray-200' />
-    <div className='mt-2 h-4 w-28 rounded bg-gray-200' />
-    <div className='mt-4 space-y-2'>
-      <div className='h-4 w-full rounded bg-gray-200' />
-      <div className='h-4 w-full rounded bg-gray-200' />
-      <div className='h-4 w-2/3 rounded bg-gray-200' />
-    </div>
-    <div className='mt-4 flex flex-wrap gap-3'>
-      <div className='h-9 w-24 rounded-full bg-gray-200' />
-      <div className='h-9 w-28 rounded-full bg-gray-200' />
-      <div className='h-9 w-20 rounded-full bg-gray-200' />
-    </div>
-    <div className='mt-auto flex flex-wrap items-center gap-x-6 gap-y-3 pt-5'>
-      <div className='h-5 w-32 rounded bg-gray-200' />
-      <div className='h-5 w-36 rounded bg-gray-200' />
-      <div className='h-5 w-28 rounded bg-gray-200' />
-    </div>
-  </div>
-);
 
 const ProjectPage = ({ search = '' }) => {
   const router = useRouter();
@@ -258,122 +217,126 @@ const ProjectPage = ({ search = '' }) => {
             const applied = appliedProjectIds.has(String(project.projectId));
 
             return (
-            <article
-              key={project.projectId}
-              role='link'
-              tabIndex={0}
-              onClick={() =>
-                router.push(
-                  `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                )
-              }
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
+              <article
+                key={project.projectId}
+                role='link'
+                tabIndex={0}
+                onClick={() =>
                   router.push(
                     `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
-                  );
+                  )
                 }
-              }}
-              className='relative flex h-full cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
-            >
-              <div className='absolute right-3 top-3 flex gap-1'>
-                <button
-                  type='button'
-                  aria-label={`Share ${project.title}`}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    shareProject(project.projectId, project.title);
-                  }}
-                  className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
-                >
-                  <FaShareAlt />
-                </button>
-                <button
-                  type='button'
-                  aria-label={
-                    project.isSaved ? `Unsave ${project.title}` : `Save ${project.title}`
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    router.push(
+                      `/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`
+                    );
                   }
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleSave(project.projectId);
-                  }}
-                  className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100'
-                >
-                  {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
-                </button>
-              </div>
-              <p className='text-xs leading-4 text-[#878787]'>
-                Job Status:{' '}
-                <span
-                  className={`font-medium capitalize ${
-                    applied ? 'text-[#035A7A]' : getProjectStatusClassName(project.status)
-                  }`}
-                >
-                  {applied ? 'Applied' : getProjectStatusStyle(project.status).label}
-                </span>
-              </p>
-              <Link
-                href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
-                className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+                }}
+                className='relative flex h-full cursor-pointer flex-col rounded-2xl border border-[#EAEAEA] bg-white px-4 py-4 shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
               >
-                <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
-                  {project.title}
-                </h2>
-              </Link>
-              <p className='mt-1 text-sm text-gray-500'>
-                {formatTimeAgo(project.postedAt, 'Posted ')}
-              </p>
-              <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
-                {project.description &&
-                project.description.length > DESCRIPTION_PREVIEW_CHARS ? (
-                  <>
-                    {project.description.slice(0, DESCRIPTION_PREVIEW_CHARS).trimEnd()}{' '}
-                    ... <span className='font-medium text-[#3A98BB]'>Read More</span>
-                  </>
-                ) : (
-                  project.description
-                )}
-              </p>
-
-              {!!project.skillsRequired?.length && (
-                <div className='mt-4 flex flex-wrap gap-3'>
-                  {project.skillsRequired.map((skill) => (
-                    <span
-                      key={skill}
-                      className='rounded-full bg-[#F0F0F0] px-5 py-2 text-sm text-[#4B4B4B] lg:text-base'
-                    >
-                      {skill}
-                    </span>
-                  ))}
+                <div className='absolute right-3 top-3 flex gap-1'>
+                  <button
+                    type='button'
+                    aria-label={`Share ${project.title}`}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      shareProject(project.projectId, project.title);
+                    }}
+                    className='rounded-full p-2 text-gray-500 hover:bg-gray-100'
+                  >
+                    <FaShareAlt />
+                  </button>
+                  <button
+                    type='button'
+                    aria-label={
+                      project.isSaved
+                        ? `Unsave ${project.title}`
+                        : `Save ${project.title}`
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleSave(project.projectId);
+                    }}
+                    className='rounded-full p-2 text-[#3A98BB] hover:bg-gray-100'
+                  >
+                    {project.isSaved ? <FaBookmark /> : <FaRegBookmark />}
+                  </button>
                 </div>
-              )}
+                <p className='text-xs leading-4 text-[#878787]'>
+                  Job Status:{' '}
+                  <span
+                    className={`font-medium capitalize ${
+                      applied
+                        ? 'text-[#035A7A]'
+                        : getProjectStatusClassName(project.status)
+                    }`}
+                  >
+                    {applied ? 'Applied' : getProjectStatusStyle(project.status).label}
+                  </span>
+                </p>
+                <Link
+                  href={`/artist-page/job-details-page?id=${encodeURIComponent(project.projectId)}`}
+                  className='block pr-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3A98BB]'
+                >
+                  <h2 className='mt-1 text-base font-bold text-[#222222] lg:text-lg'>
+                    {project.title}
+                  </h2>
+                </Link>
+                <p className='mt-1 text-sm text-gray-500'>
+                  {formatTimeAgo(project.postedAt, 'Posted ')}
+                </p>
+                <p className='mt-3 text-sm leading-6 text-[#727272] lg:text-base'>
+                  {project.description &&
+                  project.description.length > DESCRIPTION_PREVIEW_CHARS ? (
+                    <>
+                      {project.description.slice(0, DESCRIPTION_PREVIEW_CHARS).trimEnd()}{' '}
+                      ... <span className='font-medium text-[#3A98BB]'>Read More</span>
+                    </>
+                  ) : (
+                    project.description
+                  )}
+                </p>
 
-              {/* Mobile: stacked rows. Desktop: one row, pinned to the bottom of the card. */}
-              <div className='mt-auto flex flex-col gap-3 pt-5 text-sm text-[#6B7280] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:text-base xl:gap-x-10'>
-                <p className='flex items-center gap-2'>
-                  <HiOutlineCash className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Budget</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {formatProjectBudgetWithSymbol(project)}
-                  </span>
-                </p>
-                <p className='flex items-center gap-2'>
-                  <FaRegClock className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Timeframe</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {formatProjectTimeline(project) || '—'}
-                  </span>
-                </p>
-                <p className='flex items-center gap-2'>
-                  <ProposalsIcon className='h-5 w-5 shrink-0' />
-                  <span className='min-w-[5.5rem] lg:min-w-0'>Proposals</span>
-                  <span className='font-bold text-[#1F2937]'>
-                    {project.proposalsCount ?? 0}
-                  </span>
-                </p>
-              </div>
-            </article>
+                {!!project.skillsRequired?.length && (
+                  <div className='mt-4 flex flex-wrap gap-3'>
+                    {project.skillsRequired.map((skill) => (
+                      <span
+                        key={skill}
+                        className='rounded-full bg-[#F0F0F0] px-5 py-2 text-sm text-[#4B4B4B] lg:text-base'
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Mobile: stacked rows. Desktop: one row, pinned to the bottom of the card. */}
+                <div className='mt-auto flex flex-col gap-3 pt-5 text-sm text-[#6B7280] lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:text-base xl:gap-x-10'>
+                  <p className='flex items-center gap-2'>
+                    <HiOutlineCash className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Budget</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {formatProjectBudgetWithSymbol(project)}
+                    </span>
+                  </p>
+                  <p className='flex items-center gap-2'>
+                    <FaRegClock className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Timeframe</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {formatProjectTimeline(project) || '—'}
+                    </span>
+                  </p>
+                  <p className='flex items-center gap-2'>
+                    <ProposalsIcon className='h-5 w-5 shrink-0' />
+                    <span className='min-w-[5.5rem] lg:min-w-0'>Proposals</span>
+                    <span className='font-bold text-[#1F2937]'>
+                      {project.proposalsCount ?? 0}
+                    </span>
+                  </p>
+                </div>
+              </article>
             );
           })}
         </div>
