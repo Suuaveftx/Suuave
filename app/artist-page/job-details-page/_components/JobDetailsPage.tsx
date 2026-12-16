@@ -10,43 +10,8 @@ import {
   FaLinkedin,
   FaCopy,
 } from 'react-icons/fa';
-
-const TIME_UNITS = [
-  ['year', 31536000],
-  ['month', 2592000],
-  ['week', 604800],
-  ['day', 86400],
-  ['hour', 3600],
-  ['minute', 60],
-];
-
-const timeAgo = (value) => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
-  for (const [name, size] of TIME_UNITS) {
-    if (seconds >= size) {
-      const count = Math.floor(seconds / size);
-      return `${count} ${name}${count > 1 ? 's' : ''} ago`;
-    }
-  }
-  return 'just now';
-};
-
-// Label + colours for the "Job status" text
-const getStatus = (status, proposalSubmitted) => {
-  if (proposalSubmitted) return { label: 'Applied', mobile: 'text-[#035A7A]', desktop: 'text-[#035A7A]' };
-  switch (status) {
-    case 'in_progress':
-      return { label: 'In progress', mobile: 'text-[#035A7A]', desktop: 'text-[#035A7A]' };
-    case 'completed':
-      return { label: 'Completed', mobile: 'text-[#757575]', desktop: 'text-[#757575]' };
-    case 'cancelled':
-      return { label: 'Cancelled', mobile: 'text-[#B42318]', desktop: 'text-[#B42318]' };
-    default:
-      return { label: 'Active', mobile: 'text-[#24B26B]', desktop: 'text-[#056D16]' };
-  }
-};
+import { formatTimeAgo } from '@/app/projects/utils/project-date';
+import { getJobStatusStyle } from '@/app/projects/utils/project-status';
 
 const JobDetailsPage = ({
   project,
@@ -55,8 +20,8 @@ const JobDetailsPage = ({
   handleBookmark,
 }) => {
   const [isCopied, setIsCopied] = useState(false);
-  const status = getStatus(project.status, proposalSubmitted);
-  const posted = timeAgo(project.postedAt);
+  const status = getJobStatusStyle(project.status, proposalSubmitted);
+  const posted = formatTimeAgo(project.postedAt);
   const title = project.title;
   const description = project.description || 'No project brief was provided.';
 

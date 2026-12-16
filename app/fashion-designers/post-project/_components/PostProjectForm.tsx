@@ -5,8 +5,10 @@ import { ChevronLeftIcon } from '@heroicons/react/24/outline';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useShallow } from 'zustand/react/shallow';
 
-import { useProjectEditor } from '@/app/projects/selectors/project-selectors';
+import { useAppStore } from '@/store';
+import { selectProjectEditor } from '@/app/projects/slice/project-slice';
 import PageContainer from '@/components/layout/PageContainer';
 import {
   useCreateProject,
@@ -18,30 +20,27 @@ import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 
 import { DEFAULT_VALUES, DESIGN_STYLE_LABELS, SKILL_LABELS } from '../_constants';
 import { useFileSelection } from '../_hooks/useFileSelection';
+import { toFixedBudget } from '../_utils/budget';
 import { getSubmissionErrors } from '../_utils/submissionErrors';
+import { toInputValue, toList } from '../_utils/form-values';
+import type { ProjectFormValues } from '../_types';
 import BasicDetailsFields from './BasicDetailsFields';
 import BudgetFields from './BudgetFields';
+import CurrencyField from './CurrencyField';
 import FormActions from './FormActions';
 import FormStatusMessages from './FormStatusMessages';
-import ProjectStatusField from './ProjectStatusField';
 import ReferenceUpload from './ReferenceUpload';
 import TagInput from './TagInput';
 import TimeframeFields from './TimeframeFields';
-
-const toList = (value) => {
-  if (Array.isArray(value)) return value;
-  if (typeof value === 'string' && value.length > 0) {
-    return value.split(',').map((s) => s.trim());
-  }
-  return [];
-};
 
 const PostProjectForm = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isEditMode = searchParams?.get('edit') === 'true';
   const projectId = searchParams?.get('id');
-  const { updateProject, editProject, clearEditProject } = useProjectEditor();
+  const { updateProject, editProject, clearEditProject } = useAppStore(
+    useShallow(selectProjectEditor)
+  );
   const isApiEditMode = isEditMode && Boolean(projectId);
 
   const {
@@ -65,9 +64,10 @@ const PostProjectForm = () => {
   const [isUploadingReferences, setIsUploadingReferences] = useState(false);
   const [resetCount, setResetCount] = useState(0); // remounts TagInputs on Cancel
 
-  const { control, handleSubmit, setValue, setError, watch, reset } = useForm({
-    defaultValues: DEFAULT_VALUES,
-  });
+  const { control, handleSubmit, setValue, setError, watch, reset } =
+    useForm<ProjectFormValues>({
+      defaultValues: DEFAULT_VALUES,
+    });
   const formData = watch();
 
   const isLocked = Boolean(createdProjectId);
@@ -81,15 +81,22 @@ const PostProjectForm = () => {
     reset({
       ...DEFAULT_VALUES,
       projectTitle: projectToEdit.title || '',
-      projectDetails: projectToEdit.description || '',
+      projectDetails: toInputValue(projectToEdit.description),
       fashionDesignerSkills: toList(
         isApiEditMode ? (apiProject.skillsRequired ?? []) : editProject.skills
       ),
-      designStyles: toList(isApiEditMode ? [] : editProject.style),
-      projectBudget: projectToEdit.budget || '',
-      projectTimeframe: isApiEditMode ? '' : projectToEdit.timeframe || '',
-      projectCurrency: projectToEdit.currency || 'USD',
-      projectStatus: projectToEdit.status || 'open',
+      designStyles: toList(isApiEditMode ? (apiProject.designStyle ?? []) : editProject.style),
+      projectBudget: toFixedBudget(projectToEdit.budget),
+      projectTimeframe: toInputValue(
+        isApiEditMode
+          ? (apiProject.projectTimeframe ??
+              apiProject.project_timeframe ??
+              apiProject.timeframe ??
+              apiProject.duration)
+          : editProject.timeframe
+      ),
+      projectCurrency: toInputValue(projectToEdit.currency) || 'USD',
+      durationType: 'days',
     });
   }, [isEditMode, isApiEditMode, apiProject, editProject, reset]);
 
@@ -123,11 +130,11 @@ const PostProjectForm = () => {
       return;
     }
     if (fileValidationError) return;
-    if (!isApiEditMode && !data.fashionDesignerSkills.length) {
+    if (!data.fashionDesignerSkills.length) {
       setSkillError('Add at least one required skill.');
       return;
     }
-    if (!isApiEditMode && !data.designStyles.length) {
+    if (!data.designStyles.length) {
       setDesignStyleError('Add at least one design style.');
       return;
     }
@@ -137,26 +144,27 @@ const PostProjectForm = () => {
       description: data.projectDetails,
       skills: data.fashionDesignerSkills,
       style: data.designStyles,
-      budget: Number(data.projectBudget),
+      budget: Number(Number(data.projectBudget).toFixed(2)),
       currency: data.projectCurrency,
       timeframe: Number(data.projectTimeframe),
-      durationType: data.durationType,
+      durationType: 'days' as const,
       referenceFiles: selectedFiles.map((f) => f.name),
     };
 
     if (isApiEditMode) {
       try {
-        await updateProjectMutation.mutateAsync({
+        const updatedProject = await updateProjectMutation.mutateAsync({
           projectId: apiProject.projectId,
           input: {
-            title: dataToSave.title,
-            description: dataToSave.description,
+            title: dataToSave.title.trim(),
+            description: dataToSave.description.trim(),
             budget: dataToSave.budget,
-            status: data.projectStatus,
           },
         });
         clearEditProject();
-        router.push('/fashion-designers/my-projects?updated=true');
+        router.push(
+          `/fashion-designers/my-projects?updated=true&message=${encodeURIComponent(updatedProject.message)}`
+        );
       } catch (error) {
         setSubmissionError(getProjectApiErrorMessage(error));
       }
@@ -171,6 +179,7 @@ const PostProjectForm = () => {
     }
 
     let newProjectId = createdProjectId;
+    let createdProjectMessage = createProjectMutation.data?.message ?? '';
     try {
       if (!newProjectId) {
         const createdProject = await createProjectMutation.mutateAsync({
@@ -183,7 +192,8 @@ const PostProjectForm = () => {
           durationType: dataToSave.durationType,
           projectTimeframe: dataToSave.timeframe,
         });
-        newProjectId = createdProject.projectId;
+        newProjectId = createdProject.data.projectId;
+        createdProjectMessage = createdProject.message;
         setCreatedProjectId(newProjectId);
       }
 
@@ -194,7 +204,7 @@ const PostProjectForm = () => {
           file: selectedFiles[index].originalFile,
           projectId: newProjectId,
         });
-        imageUrls.push(uploaded.storage_url);
+        imageUrls.push(uploaded.data.storage_url);
         setUploadedImageUrls([...imageUrls]);
         setUploadedReferenceCount(index + 1);
       }
@@ -208,9 +218,7 @@ const PostProjectForm = () => {
             input: { referenceImages: imageUrls },
           });
         } catch (attachError) {
-          setSubmissionError(
-            'Your project was created and the images uploaded, but the images could not be attached to the project. Please try again.'
-          );
+          setSubmissionError(getProjectApiErrorMessage(attachError));
           return;
         }
       }
@@ -218,12 +226,12 @@ const PostProjectForm = () => {
       setCreatedProjectId(null);
       setUploadedReferenceCount(0);
       setUploadedImageUrls([]);
-      router.push('/fashion-designers/my-projects?created=true');
+      router.push(
+        `/fashion-designers/my-projects?created=true&message=${encodeURIComponent(createdProjectMessage)}`
+      );
     } catch (error) {
       if (newProjectId) {
-        setSubmissionError(
-          'Your project was created, but the reference upload did not finish. You can retry the upload.'
-        );
+        setSubmissionError(getProjectApiErrorMessage(error));
       } else {
         showSubmissionError(error);
       }
@@ -293,7 +301,7 @@ const PostProjectForm = () => {
               files={selectedFiles}
               error={fileValidationError}
               disabled={lockedOrApiEdit}
-              removeDisabled={isLocked}
+              removeDisabled={lockedOrApiEdit}
               onFileChange={handleFileChange}
               onRemove={removeFile}
             />
@@ -332,20 +340,12 @@ const PostProjectForm = () => {
               error={designStyleError}
             />
 
-            <BudgetFields
-              control={control}
-              currency={formData.projectCurrency}
-              currencyDisabled={lockedOrApiEdit}
-              disabled={isLocked}
-            />
+            <CurrencyField control={control} disabled={lockedOrApiEdit} />
 
-            {isApiEditMode && (
-              <ProjectStatusField control={control} disabled={isLocked} />
-            )}
+            <BudgetFields control={control} disabled={isLocked} />
 
             <TimeframeFields
               control={control}
-              isApiEditMode={isApiEditMode}
               disabled={lockedOrApiEdit}
             />
 

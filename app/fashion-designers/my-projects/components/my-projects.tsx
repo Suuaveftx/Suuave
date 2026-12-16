@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 import {
   Input,
   Card,
@@ -26,27 +25,12 @@ import {
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import DeleteConfirmationModal from './DeleteConfirmationModal';
+import ProjectsSkeleton from './ProjectsSkeleton';
 
-import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
-
-// API status -> the label/colour the template shows ("Active" in green, ...)
-const STATUS_STYLES = {
-  open: { label: 'Active', color: 'text-[#056D16]' },
-  in_progress: { label: 'In progress', color: 'text-[#035A7A]' },
-  completed: { label: 'Completed', color: 'text-[#767676]' },
-  cancelled: { label: 'Cancelled', color: 'text-[#B42318]' },
-};
-
-const getStatus = (status) =>
-  STATUS_STYLES[status] ?? {
-    label: String(status ?? '').replace(/_/g, ' '),
-    color: 'text-[#767676]',
-  };
-
-// The projects API does not return a hired count yet; show "—" until it does
-// (template field name is `hired`).
-const getHiredCount = (project) => project.hiredCount ?? project.hired ?? '0';
+import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
+import { formatProjectBudget } from '@/app/projects/utils/project-formatters';
+import { getProjectStatusStyle } from '@/app/projects/utils/project-status';
 
 const MyProjects = () => {
   const router = useRouter();
@@ -75,30 +59,40 @@ const MyProjects = () => {
     isOpen: isDeleteOpen,
     onOpen: onDeleteOpen,
     onOpenChange: onDeleteOpenChange,
+    onClose: onDeleteClose,
   } = useDisclosure();
   const [projectToDelete, setProjectToDelete] = useState(null);
 
-  const currentProjects = projectList?.projects ?? [];
+  const serverProjects = projectList?.projects ?? [];
+  // While the debounced server search is still catching up, filter what is already
+  // on screen so results react to every keystroke.
+  const pendingTerm = searchTerm.trim().toLowerCase();
+  const isSearchPending = pendingTerm !== debouncedSearch.toLowerCase();
+  const currentProjects =
+    isSearchPending && pendingTerm
+      ? serverProjects.filter((project) =>
+          [project.title, project.description, ...(project.skillsRequired ?? [])]
+            .filter(Boolean)
+            .some((text) => String(text).toLowerCase().includes(pendingTerm))
+        )
+      : serverProjects;
   const totalPages = projectList?.pagination.totalPages ?? 0;
   const successMessage = !isSuccessMessageVisible
     ? ''
-    : searchParams.get('created')
-      ? 'Project published successfully.'
-      : searchParams.get('updated')
-        ? 'Project updated successfully.'
-        : '';
+    : searchParams.get('message') ?? '';
 
   const dismissSuccessMessage = () => {
     setIsSuccessMessageVisible(false);
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete('created');
     nextParams.delete('updated');
+    nextParams.delete('message');
     const query = nextParams.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
 
   useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 200);
     return () => window.clearTimeout(timeoutId);
   }, [searchTerm]);
 
@@ -119,12 +113,13 @@ const MyProjects = () => {
     setActionError('');
     setActionSuccess('');
     try {
-      await deleteProjectMutation.mutateAsync(projectId);
-      setActionSuccess('Project deleted successfully.');
-      onDeleteOpenChange(false);
-      setProjectToDelete(null);
+      const response = await deleteProjectMutation.mutateAsync(projectId);
+      setActionSuccess(response?.message ?? '');
     } catch (error) {
       setActionError(getProjectApiErrorMessage(error));
+    } finally {
+      onDeleteClose();
+      setProjectToDelete(null);
     }
   };
 
@@ -133,7 +128,9 @@ const MyProjects = () => {
       e.stopPropagation();
     }
     setProjectToDelete(project);
-    onDeleteOpen();
+    // Let the dropdown finish closing first. Opening the modal in the same tick
+    // lets the menu's focus-restore close it again, so "Delete" appeared to do nothing.
+    window.setTimeout(onDeleteOpen, 0);
   };
 
   const handleCardClick = (project) => {
@@ -222,19 +219,10 @@ const MyProjects = () => {
           )}
           {projectsError && (
             <div role='alert' className='py-6 text-center text-sm text-red-600'>
-              {axios.isAxiosError(projectsError) && projectsError.response?.status === 403
-                ? 'You do not have permission to view these projects.'
-                : axios.isAxiosError(projectsError) &&
-                    projectsError.response?.status === 404
-                  ? 'Projects are currently unavailable.'
-                  : getProjectApiErrorMessage(projectsError)}
+              {getProjectApiErrorMessage(projectsError)}
             </div>
           )}
-          {isProjectsPending && (
-            <p role='status' className='py-12 text-center text-gray-500'>
-              Loading projects...
-            </p>
-          )}
+          {isProjectsPending && <ProjectsSkeleton />}
 
           {/* Projects List */}
           <div className='space-y-4 w-full'>
@@ -269,16 +257,6 @@ const MyProjects = () => {
                               </span>
                               <span className='text-[#767676] text-xs sm:text-sm'>
                                 Proposals
-                              </span>
-                            </div>
-
-                            {/* Hired badge for desktop */}
-                            <div className='flex gap-2 items-center border border-[#E1E1E1] rounded-full px-4 sm:px-5 py-1.5 bg-white'>
-                              <span className='text-[#767676] font-semibold text-sm sm:text-md'>
-                                {getHiredCount(project)}
-                              </span>
-                              <span className='text-[#767676] text-xs sm:text-sm'>
-                                Hired
                               </span>
                             </div>
 
@@ -342,15 +320,15 @@ const MyProjects = () => {
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Status :</span>
                             <span
-                              className={`${getStatus(project.status).color} font-medium`}
+                              className={`${getProjectStatusStyle(project.status).color} font-medium`}
                             >
-                              {getStatus(project.status).label}
+                              {getProjectStatusStyle(project.status).label}
                             </span>
                           </div>
                           <div className='flex items-center gap-2 text-md'>
                             <span className='text-[#222222]'>Budget :</span>
                             <span className='text-[#767676]'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatProjectBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -450,9 +428,9 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Job Status :</span>
-                            <span className={getStatus(project.status).color}>
-                              {getStatus(project.status).label}
+                            <span className='text-[#767676]'>Status :</span>
+                            <span className={getProjectStatusStyle(project.status).color}>
+                              {getProjectStatusStyle(project.status).label}
                             </span>
                           </div>
 
@@ -464,16 +442,9 @@ const MyProjects = () => {
                           </div>
 
                           <div className='flex justify-between items-center text-[15px]'>
-                            <span className='text-[#767676]'>Hired</span>
-                            <span className='text-[#222222] font-medium'>
-                              {getHiredCount(project)}
-                            </span>
-                          </div>
-
-                          <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Budget</span>
                             <span className='text-[#222222] font-medium'>
-                              {project.currency} {project.budget.toLocaleString()}
+                              {formatProjectBudget(project)}
                             </span>
                           </div>
                           {project.description && (
@@ -510,11 +481,12 @@ const MyProjects = () => {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && !projectsError && (
+          {/* Stays visible while searching (even with a single page or no matches). */}
+          {!projectsError && !isProjectsPending && (
             <div className='flex justify-center items-center mt-8 mb-20 w-full max-w-[61.25rem] mx-auto'>
               <Pagination
                 showControls
-                total={totalPages}
+                total={Math.max(totalPages, 1)}
                 page={currentPage}
                 onChange={(nextPage) => setCurrentPage(Number(nextPage))}
                 classNames={{
@@ -530,6 +502,8 @@ const MyProjects = () => {
           onOpenChange={onDeleteOpenChange}
           onConfirm={() => handleDeleteProject(projectToDelete?.projectId)}
           projectTitle={projectToDelete?.title}
+          closeOnConfirm={false}
+          isConfirming={deleteProjectMutation.isPending}
           confirmButtonText={
             deleteProjectMutation.isPending ? 'Deleting...' : 'Yes, Delete'
           }

@@ -4,6 +4,7 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useDisclosure } from '@heroui/react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useShallow } from 'zustand/react/shallow';
 import PageContainer from '../../../components/layout/PageContainer';
 import BtnProposals from '../../../components/BtnProposals';
 import DeleteConfirmationModal from '../../fashion-designers/my-projects/components/DeleteConfirmationModal';
@@ -17,17 +18,32 @@ import {
   useProject,
   useToggleSaveProject,
 } from '@/app/projects/queries/projects.queries';
-import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
+import {
+  getProjectApiErrorMessage,
+  getProjectApiErrorStatus,
+} from '@/app/projects/api/projects';
 import { useAppStore } from '@/store';
-import { useProjectProposalState } from '@/app/projects/selectors/project-selectors';
+import {
+  selectProjectProposalState,
+  selectProposalActions,
+} from '@/app/projects/slice/proposal-slice';
+import {
+  getActiveSavedOverride,
+  selectSavedOverrides,
+} from '@/app/projects/slice/saved-projects-slice';
 
 const JobDetailsPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const projectId = searchParams.get('id');
+  const projectId = searchParams?.get('id') ?? null;
   const projectQuery = useProject(projectId);
   const saveMutation = useToggleSaveProject();
-  const { activeProposals, proposalActive } = useProjectProposalState();
+  const { activeProposals, proposalActive } = useAppStore(
+    useShallow(selectProjectProposalState)
+  );
+  const { clearProposals, removeProposal } = useAppStore(
+    useShallow(selectProposalActions)
+  );
   const {
     isOpen: isWithdrawModalOpen,
     onOpen: onWithdrawModalOpen,
@@ -36,13 +52,15 @@ const JobDetailsPageContent = () => {
 
   const project = projectQuery.data;
   const proposalSubmitted =
-    Boolean(activeProposals[projectId]) || (!projectId && proposalActive);
-  const isSaved = Boolean(project?.isSaved);
+    Boolean(projectId && activeProposals[projectId]) || (!projectId && proposalActive);
+  const savedOverrides = useAppStore(selectSavedOverrides);
+  const isSaved =
+    getActiveSavedOverride(savedOverrides, projectId)?.isSaved ??
+    Boolean(project?.isSaved);
 
-  const errorStatus = projectQuery.error?.response?.status;
+  const errorStatus = getProjectApiErrorStatus(projectQuery.error);
   const isPermissionDenied = errorStatus === 401 || errorStatus === 403;
   const isNotFound = errorStatus === 404 || !projectId;
-  const isUnavailable = errorStatus >= 500;
 
   const handleBookmark = () => {
     if (projectId && !saveMutation.isPending) saveMutation.mutate(projectId);
@@ -64,13 +82,9 @@ const JobDetailsPageContent = () => {
 
   const confirmWithdrawProposal = () => {
     if (projectId) {
-      useAppStore.setState((state) => {
-        const nextProposals = { ...state.activeProposals };
-        delete nextProposals[projectId];
-        return { activeProposals: nextProposals };
-      });
+      removeProposal(projectId);
     } else {
-      useAppStore.setState({ proposalActive: false });
+      clearProposals();
     }
   };
 
@@ -87,13 +101,7 @@ const JobDetailsPageContent = () => {
   }
 
   if (projectQuery.isError || !project) {
-    const heading = isNotFound
-      ? 'Project not found'
-      : isPermissionDenied
-        ? 'You do not have permission to view this project'
-        : isUnavailable
-          ? 'This project is temporarily unavailable'
-          : 'We could not load this project';
+    const heading = 'Could not load project';
 
     return (
       <PageContainer className='pb-20 pt-6'>

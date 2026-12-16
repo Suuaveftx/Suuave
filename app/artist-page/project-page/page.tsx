@@ -1,5 +1,6 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 
 import SearchBar from '../../../components/Searchbar';
 import ProjectPage from './_components/Project-Page';
@@ -39,7 +40,14 @@ const Page = () => {
               <div className='flex items-center gap-2 bg-[#EFF8FB] text-[#3A98BB] px-4 py-3 mt-2 rounded-lg'>
                 <BsExclamationTriangle className='text-xl flex-shrink-0' />
                 <h3 className='font-bold text-sm lg:text-base'>
-                  Complete your profile setup
+                  Complete your profile setup{' '}
+                  <Link
+                    href='/artist-page/edit-profile'
+                    className='underline underline-offset-2 hover:text-[#146C94]'
+                  >
+                    here
+                  </Link>
+                  .
                 </h3>
               </div>
             )}
@@ -47,7 +55,7 @@ const Page = () => {
         <div className='flex justify-center w-full mt-6'>
           <div className='w-full'>
             <SearchBar
-              placeholder='Search Projects'
+              placeholder='Search Jobs'
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

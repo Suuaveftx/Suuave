@@ -1,3 +1,6 @@
+import type { ProjectStatus } from '../enums/project-status';
+import type { Roles } from '@/utils/enum';
+
 export type Project = {
   id: number;
   title: string;
@@ -11,7 +14,7 @@ export type Project = {
 
 export type ProjectId = string;
 
-export type ProjectStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
+export { ProjectStatus } from '../enums/project-status';
 
 export type ProjectCurrency = 'USD' | 'EUR' | 'GBP' | 'NGN';
 
@@ -21,8 +24,32 @@ export type ProjectDurationType = 'days' | 'weeks' | 'months' | 'years';
 export type ProjectUser = {
   userId?: string;
   name?: string;
+  username?: string;
+  userName?: string;
+  role?: Roles;
   verified?: boolean;
   avatar?: string;
+  location?: string | null;
+  rating?: number | null;
+  reviewsCount?: number;
+  reviewCount?: number;
+  jobsPosted?: number;
+  artistHired?: number;
+  hire?: number;
+  memberSince?: string;
+  identity?: boolean;
+  identityVerified?: boolean;
+  emailVerified?: boolean;
+  phoneVerified?: boolean;
+  paymentVerified?: boolean;
+  paymentMade?: boolean;
+};
+
+export type ProjectVerification = {
+  identity?: boolean;
+  email?: boolean;
+  phone?: boolean;
+  payment?: boolean;
 };
 
 export type ProjectApiModel = {
@@ -43,6 +70,7 @@ export type ProjectApiModel = {
   postedAt?: string;
   status: ProjectStatus;
   user?: ProjectUser;
+  verification?: ProjectVerification;
   proposalsCount?: number;
   isSaved?: boolean;
   images?: string[];
