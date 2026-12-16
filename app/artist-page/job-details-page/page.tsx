@@ -36,7 +36,7 @@ import { canWithdrawProposal } from '../my-proposals/utils/proposal-rules';
 const JobDetailsPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const projectId = searchParams.get('id');
+  const projectId = searchParams?.get('id') ?? null;
   const projectQuery = useProject(projectId);
   const saveMutation = useToggleSaveProject();
   const { proposal: appliedProposal } = useAppliedProposal(projectId);
@@ -115,13 +115,7 @@ const JobDetailsPageContent = () => {
   }
 
   if (projectQuery.isError || !project) {
-    const heading = isNotFound
-      ? 'Project not found'
-      : isPermissionDenied
-        ? 'You do not have permission to view this project'
-        : isUnavailable
-          ? 'This project is temporarily unavailable'
-          : 'We could not load this project';
+    const heading = 'Could not load project';
 
     return (
       <PageContainer className='pb-20 pt-6'>
