@@ -16,27 +16,9 @@ type ProjectSliceSetter = (
   partial: Partial<ProjectSlice> | ((state: ProjectSlice) => Partial<ProjectSlice>)
 ) => void;
 
-const createMockProject = (id: number): Project => ({
-  id,
-  title: 'Modern Fashion Attire Illustration Classic....',
-  date: '25-06-2024',
-  status: 'Active',
-  proposals: 3,
-  replies: 0,
-  hired: 0,
-});
-
 export const projectSlice = (set: ProjectSliceSetter): ProjectSlice => ({
-  projects: [
-    {
-      ...createMockProject(1),
-      title: 'Modern Fashion Attire Illustration Classic .....',
-    },
-    createMockProject(2),
-    createMockProject(3),
-    createMockProject(4),
-    createMockProject(5),
-  ],
+  // Project lists come from the API; never seed the brand dashboard with mock projects.
+  projects: [],
   editProject: null,
 
   addProject: (project) =>
@@ -57,7 +39,9 @@ export const projectSlice = (set: ProjectSliceSetter): ProjectSlice => ({
 
   updateProject: (id, updatedProject) =>
     set((state) => ({
-      projects: state.projects.map((p) => (p.id === id ? { ...p, ...updatedProject } : p)),
+      projects: state.projects.map((p) =>
+        p.id === id ? { ...p, ...updatedProject } : p
+      ),
     })),
 
   deleteProject: (id) =>

@@ -23,6 +23,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useQueries } from '@tanstack/react-query';
 
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import ProjectsSkeleton from './ProjectsSkeleton';
@@ -31,6 +32,8 @@ import { getProjectApiErrorMessage } from '@/app/projects/api/projects';
 import { useDeleteProject, useProjects } from '@/app/projects/queries/projects.queries';
 import { formatProjectBudget } from '@/app/projects/utils/project-formatters';
 import { getProjectStatusStyle } from '@/app/projects/utils/project-status';
+import { getProjectProposals } from '../api/proposals';
+import { brandProposalQueryKeys } from '../queries/proposals.queries';
 
 const MyProjects = () => {
   const router = useRouter();
@@ -76,6 +79,19 @@ const MyProjects = () => {
             .some((text) => String(text).toLowerCase().includes(pendingTerm))
         )
       : serverProjects;
+  const proposalCounts = useQueries({
+    queries: currentProjects.map((project) => ({
+      queryKey: brandProposalQueryKeys.project(project.projectId),
+      queryFn: () => getProjectProposals(project.projectId),
+      staleTime: 0,
+    })),
+  });
+  const getProposalCount = (index, project) => {
+    const response = proposalCounts[index]?.data;
+    return response?.success && Array.isArray(response.data?.proposals)
+      ? response.data.proposals.length
+      : project.proposalsCount ?? '—';
+  };
   const totalPages = projectList?.pagination.totalPages ?? 0;
   const successMessage = !isSuccessMessageVisible
     ? ''
@@ -253,7 +269,7 @@ const MyProjects = () => {
                               onClick={() => handleCardClick(project)}
                             >
                               <span className='text-[#3A98BB] font-semibold text-sm sm:text-md'>
-                                {project.proposalsCount ?? '—'}
+                                {getProposalCount(currentProjects.indexOf(project), project)}
                               </span>
                               <span className='text-[#767676] text-xs sm:text-sm'>
                                 Proposals
@@ -437,7 +453,7 @@ const MyProjects = () => {
                           <div className='flex justify-between items-center text-[15px]'>
                             <span className='text-[#767676]'>Proposals</span>
                             <span className='text-[#3A98BB] font-medium'>
-                              {project.proposalsCount ?? '—'}
+                              {getProposalCount(currentProjects.indexOf(project), project)}
                             </span>
                           </div>
 

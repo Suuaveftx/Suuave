@@ -9,12 +9,21 @@ import {
   ModalBody,
   ModalFooter,
   Button,
-  useDisclosure,
 } from '@heroui/react';
 import Image from 'next/image';
 import Link from 'next/link';
 
-const ProposalPopUp = ({ onOpenChange, isOpen }) => {
+type ProposalPopUpProps = {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  successMessage: string;
+};
+
+const ProposalPopUp = ({
+  isOpen,
+  onOpenChange,
+  successMessage,
+}: ProposalPopUpProps) => {
   return (
     <>
       {/* Modal */}
@@ -28,11 +37,11 @@ const ProposalPopUp = ({ onOpenChange, isOpen }) => {
               <ModalBody className='w-full flex flex-col items-center gap-1'>
                 <h1 className='text-[#393939] font-bold text-2xl'>Proposal Sent!</h1>
                 <p className='text-[#767676] font-normal text-sm'>
-                  Your proposal has been sent to Tolu Yola.
+                  {successMessage}
                 </p>
               </ModalBody>
               <ModalFooter className='w-full flex justify-center'>
-                <Link href='/artist-page/project-page'>
+                <Link href='/artist-page/my-proposals'>
                   <Button
                     className='bg-[radial-gradient(circle,#EAF9FF_19%,#CCE7F2_100%)] text-[#035A7A] font-bold text-sm'
                     onPress={onClose}

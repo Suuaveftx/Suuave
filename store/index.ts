@@ -8,7 +8,10 @@ import { awardsSlice } from './awards-slice';
 import { vaultSlice } from './vault-slice';
 import { projectSlice } from '../app/projects/slice/project-slice';
 import { licenseSlice } from './license-slice';
-import { proposalSlice, type ProposalSlice } from '@/app/projects/slice/proposal-slice';
+import {
+  proposalSlice,
+  type ProposalSlice,
+} from '../app/artist-page/my-proposals/store/proposal-slice';
 import { jobSlice } from './job-slice';
 import { disputeSlice } from '../app/disputes/slice/dispute-slice';
 import type { DisputeSlice } from '../app/disputes/slice/dispute-slice';
@@ -17,7 +20,7 @@ import type { ProjectSlice } from '../app/projects/slice/project-slice';
 import { artistProfileForBrandSlice } from '@/app/fashion-designers/slice/artist-profile-slice';
 import {
   savedProjectsSlice,
-  SavedProjectsSlice,
+  type SavedProjectsSlice,
 } from '@/app/projects/slice/saved-projects-slice';
 
 type Award = {
@@ -91,7 +94,8 @@ export type AppStore = {
 } & ProjectSlice &
   ProposalSlice &
   SavedProjectsSlice &
-  DisputeSlice;
+  DisputeSlice &
+  ProposalSlice;
 
 export const useAppStore = create<AppStore>()(
   persist(
