@@ -64,28 +64,20 @@ const getSelectedValue = (value: Set<string> | string | undefined) => {
 
 const brandCategoryOptions = [
   {
-    key: 'Independent Brand / Designer',
     label: 'Independent Brand / Designer',
+    key: 'INDEPENDENT_BRAND',
     description: 'Best for solo creators and boutique labels',
   },
   {
-    key: 'Corporate Brand / Retailer',
     label: 'Corporate Brand / Retailer',
+    key: 'CORPORATE_BRAND',
     description: 'Best for multi-stockist or mass-market companies',
   },
   {
-    key: 'Creative / Sourcing Agency',
     label: 'Creative / Sourcing Agency',
+    key: 'CREATIVE_AGENCY',
     description: 'Best for representatives managing projects for multiple clients',
   },
-];
-
-const languageOptions = [
-  { key: 'English', label: 'English' },
-  { key: 'French', label: 'French' },
-  { key: 'Spanish', label: 'Spanish' },
-  { key: 'Portuguese', label: 'Portuguese' },
-  { key: 'Arabic', label: 'Arabic' },
 ];
 
 const BrandDetails = ({
