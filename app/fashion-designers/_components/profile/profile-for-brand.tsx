@@ -24,13 +24,13 @@ import { getErrorMessage } from '@/utils/utils';
 import { Roles } from '@/utils/enum';
 import { EditAboutMe, EditTitle } from './edit';
 import RatingStar from '../RatingStar';
-import { useGetBrandProfileForArtist } from '@/app/artist-page/personal-details/queries/artist-profile-queries';
+// import { useGetBrandProfileForArtist } from '@/app/artist-page/personal-details/queries/artist-profile-queries';
 import { useAppStore } from '@/store';
 import ProfileError from '@/app/artist-page/profile-for-artist/_components/ProfileError';
 
 const ProfileForBrand = ({ role }: { role: Roles }) => {
   const router = useRouter();
-  const clientProfileId = useAppStore((state) => state.clientProfileId);
+  // const clientProfileId = useAppStore((state) => state.clientProfileId);
   const [isMobile, setIsMobile] = useState(false);
   const [showFull, setShowFull] = useState(false);
   const previousIsMobile = useRef<boolean | null>(null);
