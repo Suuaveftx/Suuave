@@ -15,7 +15,7 @@ import {
 } from '@heroui/react';
 import { FaEnvelope } from 'react-icons/fa';
 import React, { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import CustomButton from './CustomButton';
 import { TourContext } from './tour/TourContext';
@@ -33,17 +33,17 @@ import { LuCircleUser } from 'react-icons/lu';
 import { TbLogout2 } from 'react-icons/tb';
 import Image from 'next/image';
 import Notification from './Notification';
-import { signOut } from '../app/actions/services';
 import PageContainer from './layout/PageContainer';
 import { useGetProfile } from '@/lib/api-integration-helper';
+import { useLogoutConfirmation } from '@/hooks/useLogoutConfirmation';
 
 const ArtistNavbar = () => {
   const [textStyle, setTextStyle] = useState('font-bold text-[#222222]');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
   const { data, isLoading: loadingProfile } = useGetProfile();
   const profileImage = data?.data?.user?.image;
+  const { requestLogout, logoutConfirmationModal } = useLogoutConfirmation();
 
   // ── Tour context: auto-open hamburger for cross-page mobile steps ──
   const tourCtx = React.useContext(TourContext);
@@ -135,11 +135,6 @@ const ArtistNavbar = () => {
     { label: 'My Proposals', href: '/artist-page/my-proposals', icon: FileText },
     { label: 'My Contracts', href: '/artist-page/my-contracts', icon: FileSignature },
   ];
-
-  const handleLogout = async () => {
-    await signOut();
-    router.push('/auth/login');
-  };
 
   return (
     <>
@@ -333,7 +328,7 @@ const ArtistNavbar = () => {
                     key='logout'
                     className='text-danger'
                     color='danger'
-                    onPress={handleLogout}
+                    onPress={requestLogout}
                   >
                     Logout
                   </DropdownItem>
@@ -398,6 +393,7 @@ const ArtistNavbar = () => {
           })}
         </div>
       )}
+      {logoutConfirmationModal}
     </>
   );
 };

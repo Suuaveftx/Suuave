@@ -17,7 +17,7 @@ import {
 } from '@heroui/react';
 import { FaEnvelope } from 'react-icons/fa';
 import React, { useState } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import CustomButton from './CustomButton';
 import {
@@ -34,14 +34,14 @@ import { LuCircleUser } from 'react-icons/lu';
 import { TbLogout2 } from 'react-icons/tb';
 import Image from 'next/image';
 import Notification from './Notification';
-import { signOut } from '../app/actions/services';
 import PageContainer from './layout/PageContainer';
+import { useLogoutConfirmation } from '@/hooks/useLogoutConfirmation';
 
 const ArtistNavbar = () => {
   const [textStyle, setTextStyle] = useState('text-black');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
+  const { requestLogout, logoutConfirmationModal } = useLogoutConfirmation();
 
   const isActive = (path) => {
     if (path === '/artist-page/project-page') {
@@ -76,10 +76,6 @@ const ArtistNavbar = () => {
     { label: 'My Proposals', href: '/artist-page/my-proposals' },
     { label: 'My Contracts', href: '/artist-page/my-contracts' },
   ];
-  const handleLogout = async () => {
-    await signOut();
-  };
-
   return (
     <>
       <Navbar
@@ -236,7 +232,7 @@ const ArtistNavbar = () => {
                     key='logout'
                     className='text-danger'
                     color='danger'
-                    onPress={handleLogout}
+                    onPress={requestLogout}
                   >
                     Logout
                   </DropdownItem>
@@ -278,6 +274,7 @@ const ArtistNavbar = () => {
           })}
         </div>
       )}
+      {logoutConfirmationModal}
     </>
   );
 };

@@ -30,6 +30,10 @@ function getQueryClient() {
   }
 }
 
+export function clearBrowserQueryCache() {
+  browserQueryClient?.clear();
+}
+
 export function QueryProvider(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
 

@@ -19,7 +19,12 @@ import {
 } from '@/lib/api-integration-helper';
 import { getErrorMessage } from '@/utils/utils';
 import { Roles } from '@/utils/enum';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { authClient } from '@/lib/auth-client';
+import {
+  clearRegistrationDetails,
+  getRegistrationDetails,
+} from '@/lib/registration-details';
 
 type ProfileDetailsPageProps = {
   role: Roles;
@@ -40,15 +45,35 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   const [hoveredField, setHoveredField] = useState<string | null>(null);
 
   const router = useRouter();
+  const pathname = usePathname();
+  const isEditPage =
+    pathname === '/artist-page/edit-profile' ||
+    pathname === '/fashion-designers/personal-details/edit';
 
-  const { data, isLoading, isError, error, refetch, isRefetching } = useGetProfile();
+  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useGetProfile(isEditPage);
   const uploadMutation = useUploadFile();
   const updateMutation = useUpdateProfile();
   const updateImageMutation = useUpdateGeneralProfile();
   const isProfileNotFound =
-    isError && axios.isAxiosError(error) && error.response?.status === 404;
-  const profile = isProfileNotFound ? undefined : data?.data;
+    isEditPage && isError && axios.isAxiosError(error) && error.response?.status === 404;
+  const profile = isEditPage && !isProfileNotFound ? data?.data : undefined;
+  const isEdit = isEditPage && !isProfileNotFound;
   const initializedNotFoundProfile = useRef(false);
+  const accountUser = session?.user;
+  const accountUsername =
+    accountUser && 'username' in accountUser && typeof accountUser.username === 'string'
+      ? accountUser.username
+      : '';
+  const accountPhone =
+    accountUser &&
+    'phoneNumber' in accountUser &&
+    typeof accountUser.phoneNumber === 'string'
+      ? accountUser.phoneNumber
+      : accountUser && 'phone' in accountUser && typeof accountUser.phone === 'string'
+        ? accountUser.phone
+        : '';
 
   const methods = useForm({
     defaultValues: {
@@ -90,10 +115,33 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   });
 
   useEffect(() => {
-    if (isProfileNotFound) {
+    if (!isEditPage || isProfileNotFound) {
+      if (isSessionPending) return;
+
       if (!initializedNotFoundProfile.current) {
-        methods.reset();
-        setPreview('');
+        const registrationDetails = getRegistrationDetails();
+        const registrationName = [
+          registrationDetails?.firstName,
+          registrationDetails?.lastName,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const nameParts = (registrationName || accountUser?.name || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+        const firstName = registrationDetails?.firstName || nameParts[0] || '';
+        const lastName = registrationDetails?.lastName || nameParts.slice(1).join(' ');
+        methods.reset({
+          ...methods.getValues(),
+          fullName: [firstName, lastName].filter(Boolean).join(' '),
+          firstName,
+          lastName,
+          username: registrationDetails?.username || accountUsername,
+          email: registrationDetails?.email || accountUser?.email || '',
+          phoneNumber: accountPhone,
+        });
+        setPreview(accountUser?.image || '');
         initializedNotFoundProfile.current = true;
       }
       setProfileReady(true);
@@ -103,21 +151,46 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     if (!profile || profileReady) return;
 
     initializedNotFoundProfile.current = false;
-    const nameParts = (profile.user?.name || '').trim().split(/\s+/).filter(Boolean);
-    const firstName = nameParts[0] || '';
-    const lastName = nameParts.slice(1).join(' ');
+    const registrationDetails = getRegistrationDetails();
+    const registrationName = [
+      registrationDetails?.firstName,
+      registrationDetails?.lastName,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const nameParts = (
+      profile.name ||
+      profile.user?.name ||
+      registrationName ||
+      accountUser?.name ||
+      ''
+    )
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    const firstName = nameParts[0] || registrationDetails?.firstName || '';
+    const lastName = nameParts.slice(1).join(' ') || registrationDetails?.lastName || '';
     methods.reset({
       fullName: [firstName, lastName].filter(Boolean).join(' '),
       firstName,
       lastName,
-      username: profile.user?.username || '',
-      email: profile.user?.email || profile.email || '',
+      username:
+        profile.user?.username ||
+        profile.username ||
+        registrationDetails?.username ||
+        accountUsername,
+      email:
+        profile.user?.email ||
+        profile.email ||
+        registrationDetails?.email ||
+        accountUser?.email ||
+        '',
       nationality: new Set(profile.nationality ? [profile.nationality] : []),
       countryOfResidence: new Set(
         profile.countryOfResidence ? [profile.countryOfResidence] : []
       ),
       phoneCode: new Set<string>(),
-      phoneNumber: profile.phone || '',
+      phoneNumber: profile.phone || accountPhone,
       currentCity: profile.currentCity || '',
       language: profile.language || '',
       day: new Set<string>(),
@@ -149,9 +222,19 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
       brandCategory: new Set(profile.brandCategory ? [profile.brandCategory] : []),
       role: profile.position || '',
     });
-    setPreview(profile.user?.image || '');
+    setPreview(profile.user?.image || profile.image || accountUser?.image || '');
     setProfileReady(true);
-  }, [isProfileNotFound, methods, profile, profileReady]);
+  }, [
+    accountPhone,
+    accountUser,
+    accountUsername,
+    isEditPage,
+    isProfileNotFound,
+    isSessionPending,
+    methods,
+    profile,
+    profileReady,
+  ]);
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -174,11 +257,11 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
       const uploadedFile = await uploadMutation.mutateAsync({
         file,
         fileableType: 'profile',
-        fileableId: !isProfileNotFound ? profile.id : `${Date.now()}`,
+        fileableId: profile?.id || `${Date.now()}`,
       });
       uploadComplete = true;
       setPreview(uploadedFile.storage_url);
-      if (!isProfileNotFound) {
+      if (isEdit && profile) {
         await updateImageMutation.mutateAsync({ image: uploadedFile.storage_url });
       }
       addToast({
@@ -250,17 +333,21 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
           position: values.role || '',
         }),
       });
-      // setStep(1);
-      if (isProfileNotFound) {
+
+      if (!isEdit && preview) {
         await updateImageMutation.mutateAsync({ image: preview });
-        router.push('/artist-page/project-page');
-      } else {
+      }
+      clearRegistrationDetails();
+
+      if (isEdit) {
         setSelected('PersonalDetail');
         setStep(1);
+      } else {
+        router.push(isArtist ? '/artist-page/project-page' : '/fashion-designers');
       }
       addToast({
-        title: 'Profile updated',
-        description: 'Your profile changes have been saved.',
+        title: isEdit ? 'Profile updated successfully' : 'Profile created successfully',
+        // description: 'Your profile changes have been saved.',
         color: 'success',
       });
     } catch (updateError) {
@@ -272,10 +359,13 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     }
   };
 
-  if (isLoading || (profile && !profileReady) || (isProfileNotFound && !profileReady)) {
+  if (
+    isEditPage &&
+    (isLoading || (profile && !profileReady) || (isProfileNotFound && !profileReady))
+  ) {
     return <ProfileSettingsSkeleton />;
   }
-  if (!isProfileNotFound && (isError || !profile)) {
+  if (isEditPage && !isProfileNotFound && (isError || !profile)) {
     return <ProfileError error={error} refetch={refetch} isRefetching={isRefetching} />;
   }
 
@@ -298,7 +388,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   return (
     <FormProvider {...methods}>
       <div className='min-h-screen bg-[#DBDBDB]/30'>
-        <div className='flex flex-col md:flex-row px-5 md:px-10 mt-5 md:mt-14 md:gap-32'>
+        <div className='flex flex-col md:flex-row px-5 md:px-10 md:gap-32'>
           {profileSidebar('hidden md:flex')}
           <div className='flex-1 mt-5 md:mt-6'>
             {!isArtist ? (
@@ -308,7 +398,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                   step={step}
                   setStep={setStep}
                   setHoveredField={setHoveredField}
-                  isEdit={!isProfileNotFound}
+                  isEdit={isEdit}
                   onSubmit={handleProfileUpdate}
                   isSubmitting={updateMutation.isPending}
                 />
@@ -321,8 +411,8 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     <PersonalDetail
                       setSelected={setSelected}
                       setHoveredField={setHoveredField}
-                      isEdit={!isProfileNotFound}
-                      isEmailDisabled={!!profile?.user?.email}
+                      isEdit={isEdit}
+                      // isEmailDisabled={!!profile?.user?.email}
                       onSubmit={handleProfileUpdate}
                       isSubmitting={updateMutation.isPending}
                     />
@@ -333,7 +423,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     setSelected={setSelected}
                     setHoveredField={setHoveredField}
                     setStep={setStep}
-                    isEdit={!isProfileNotFound}
+                    isEdit={isEdit}
                     onSubmit={handleProfileUpdate}
                     isSubmitting={updateMutation.isPending}
                   />
@@ -347,7 +437,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                     isSubmitting={
                       updateMutation.isPending || updateImageMutation.isPending
                     }
-                    isEdit={!isProfileNotFound}
+                    isEdit={isEdit}
                   />
                 )}
               </>

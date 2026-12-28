@@ -64,28 +64,20 @@ const getSelectedValue = (value: Set<string> | string | undefined) => {
 
 const brandCategoryOptions = [
   {
-    key: 'Independent Brand / Designer',
     label: 'Independent Brand / Designer',
+    key: 'INDEPENDENT_BRAND',
     description: 'Best for solo creators and boutique labels',
   },
   {
-    key: 'Corporate Brand / Retailer',
     label: 'Corporate Brand / Retailer',
+    key: 'CORPORATE_BRAND',
     description: 'Best for multi-stockist or mass-market companies',
   },
   {
-    key: 'Creative / Sourcing Agency',
     label: 'Creative / Sourcing Agency',
+    key: 'CREATIVE_AGENCY',
     description: 'Best for representatives managing projects for multiple clients',
   },
-];
-
-const languageOptions = [
-  { key: 'English', label: 'English' },
-  { key: 'French', label: 'French' },
-  { key: 'Spanish', label: 'Spanish' },
-  { key: 'Portuguese', label: 'Portuguese' },
-  { key: 'Arabic', label: 'Arabic' },
 ];
 
 const BrandDetails = ({
@@ -151,23 +143,8 @@ const BrandDetails = ({
     if (isValid) setStep(2);
   };
 
-  const handleSubmitClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const isValid = await trigger();
-    if (!isValid) {
-      e.preventDefault();
-    }
-  };
-
   return (
     <div className='w-full h-full bg-[#FAFAFA] border border-[#DEDEDE] p-3 md:p-6 rounded-2xl'>
-      {step > 1 && (
-        <button
-          className='flex items-center text-[#848484] mb-4 hover:opacity-80 transition-opacity focus:outline-none'
-          onClick={() => setStep(step - 1)}
-        >
-          <ChevronLeft size={24} />
-        </button>
-      )}
       <h1 className='text-[#222222] font-bold text-2xl md:text-[28px]'>
         {step === 1 ? 'Brand Fundamentals' : 'Personal Details'}
       </h1>
@@ -287,10 +264,11 @@ const BrandDetails = ({
                 labelPlacement='outside'
                 placeholder='czysdgv@gmail.com'
                 variant='bordered'
+                isReadOnly
                 classNames={{
                   label: 'text-sm font-medium !text-[#767676]',
                   inputWrapper:
-                    'bg-transparent border-[#D1D1D1] data-[hover=true]:!border-[#3A98BB] data-[focus=true]:!border-[#3A98BB] hover:!border-[#3A98BB] focus-within:!border-[#3A98BB] hover:!border-[1px] focus-within:!border-[1px] data-[hover=true]:!border-[1px] data-[focus=true]:!border-[1px]',
+                    'bg-gray-100 !border-gray-300 opacity-100 data-[hover=true]:!border-gray-300 data-[focus=true]:!border-gray-300 hover:!border-gray-300 focus-within:!border-gray-300',
                   input: 'text-black text-sm',
                 }}
                 {...register('email', {
@@ -305,7 +283,7 @@ const BrandDetails = ({
               />
             </div>
             {/* Position */}
-            <div
+            {/* <div
               className='w-full flex flex-col gap-2'
               onMouseEnter={() => setHoveredField('Position')}
               onMouseLeave={() => setHoveredField(null)}
@@ -326,7 +304,7 @@ const BrandDetails = ({
                 isInvalid={!!errors.role}
                 errorMessage={errors?.role?.message as string}
               />
-            </div>
+            </div> */}
           </section>
           <div
             className={`w-full flex flex-col md:flex-row items-center mt-10 gap-4 ${
@@ -384,12 +362,16 @@ const BrandDetails = ({
               <Controller
                 name='nationality'
                 control={control}
-                rules={{
-                  required: 'Nationality is required',
-                  validate: (val) =>
-                    (val instanceof Set ? val.size > 0 : !!val) ||
-                    'Nationality is required',
-                }}
+                rules={
+                  isEdit
+                    ? {
+                        required: 'Nationality is required',
+                        validate: (val) =>
+                          (val instanceof Set ? val.size > 0 : !!val) ||
+                          'Nationality is required',
+                      }
+                    : undefined
+                }
                 render={({ field }) => (
                   <div className='w-full suuave-location-select'>
                     <CountrySelectWithValue
@@ -424,12 +406,16 @@ const BrandDetails = ({
               <Controller
                 name='countryOfResidence'
                 control={control}
-                rules={{
-                  required: 'Country of Residence is required',
-                  validate: (val) =>
-                    (val instanceof Set ? val.size > 0 : !!val) ||
-                    'Country of Residence is required',
-                }}
+                rules={
+                  isEdit
+                    ? {
+                        required: 'Country of Residence is required',
+                        validate: (val) =>
+                          (val instanceof Set ? val.size > 0 : !!val) ||
+                          'Country of Residence is required',
+                      }
+                    : undefined
+                }
                 render={({ field }) => (
                   <div className='w-full suuave-location-select'>
                     <CountrySelectWithValue
@@ -466,7 +452,7 @@ const BrandDetails = ({
               <Controller
                 name='phoneNumber'
                 control={control}
-                rules={{ required: 'Phone number is required' }}
+                rules={isEdit ? { required: 'Phone number is required' } : undefined}
                 render={({ field }) => (
                   <PhoneInputCustom
                     id='phoneNumber'
@@ -500,7 +486,7 @@ const BrandDetails = ({
               <Controller
                 name='currentCity'
                 control={control}
-                rules={{ required: 'Current city is required' }}
+                rules={isEdit ? { required: 'Current city is required' } : undefined}
                 render={({ field }) => (
                   <div className='w-full suuave-location-select'>
                     <StateSelectWithValue
@@ -531,7 +517,7 @@ const BrandDetails = ({
               <Controller
                 name='language'
                 control={control}
-                rules={{ required: 'Language is required' }}
+                rules={isEdit ? { required: 'Language is required' } : undefined}
                 render={({ field }) => (
                   <LanguageSelectCustom
                     label='Language'
@@ -552,7 +538,7 @@ const BrandDetails = ({
               <Controller
                 name='dob'
                 control={control}
-                rules={{ required: 'Date of birth is required' }}
+                rules={isEdit ? { required: 'Date of birth is required' } : undefined}
                 render={({ field }) => (
                   <DatePicker<NonNullable<DatePickerProps['value']>>
                     id='dob'
@@ -624,7 +610,7 @@ const BrandDetails = ({
             <Controller
               name='about'
               control={control}
-              rules={{ required: 'Description is required' }}
+              rules={isEdit ? { required: 'Description is required' } : undefined}
               render={({ field }) => (
                 <Textarea
                   id='about'
@@ -656,14 +642,6 @@ const BrandDetails = ({
               Previous
             </button>
             <div className='flex flex-col md:flex-row justify-center md:justify-end items-center gap-4 w-full md:w-auto'>
-              {!isEdit && (
-                <a
-                  href={submitHref}
-                  className='flex items-center justify-center cursor-pointer px-6 py-2 border border-[#3A98BB] text-[#3A98BB] rounded-3xl w-full md:w-auto font-semibold hover:bg-[#EAF9FF] transition-colors'
-                >
-                  Skip
-                </a>
-              )}
               {isEdit ? (
                 <button
                   onClick={async () => {
@@ -681,13 +659,22 @@ const BrandDetails = ({
                   {isSubmitting ? 'Updating...' : 'Update'}
                 </button>
               ) : (
-                <a
-                  href={submitHref}
-                  onClick={handleSubmitClick}
+                <button
+                  type='button'
+                  onClick={async () => {
+                    const isValid = await trigger();
+                    if (!isValid) return;
+                    if (onSubmit) {
+                      await onSubmit();
+                    } else {
+                      window.location.href = submitHref;
+                    }
+                  }}
+                  disabled={isSubmitting}
                   className='flex items-center justify-center rounded-3xl cursor-pointer px-6 py-2 text-center w-full md:w-auto font-semibold transition-all text-[#035A7A] bg-[radial-gradient(circle,#EAF9FF_19%,#CCE7F2_100%)] shadow-[0px_4px_12px_rgba(3,90,122,0.1)]'
                 >
-                  Submit
-                </a>
+                  {isSubmitting ? 'Submitting...' : 'Submit'}
+                </button>
               )}
             </div>
           </div>

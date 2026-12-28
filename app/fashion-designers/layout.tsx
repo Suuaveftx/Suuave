@@ -16,6 +16,8 @@ export default function Layout({ children }) {
   const isOnboarding = FASHION_ONBOARDING_ROUTES.some((route) =>
     pathname.startsWith(route)
   );
+  const showHeader =
+    !isOnboarding || pathname === '/fashion-designers/personal-details/edit';
   const showFloatingButton = pathname === '/fashion-designers';
 
   // The Header is hidden on mobile for dynamic artist profile routes (/fashion-designers/[id]),
@@ -40,12 +42,15 @@ export default function Layout({ children }) {
     <TourProvider>
       <>
         <div className={SECTION_SHELL_CLASS}>
-          {!isOnboarding && (
+          {showHeader && (
             <div className={`${hideMobileHeader || isContractInfoRoute ? 'hidden lg:block' : ''}`}>
               <FashionDesignerHeader />
             </div>
           )}
-          <SectionMain withNavbarOffset={!isOnboarding && !hideMobileHeader} fontClass='font-satoshi'>
+          <SectionMain
+            withNavbarOffset={showHeader && !hideMobileHeader}
+            fontClass='font-satoshi'
+          >
             {children}
           </SectionMain>
           {!isOnboarding && <Footer />}

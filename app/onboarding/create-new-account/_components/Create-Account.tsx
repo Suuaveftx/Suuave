@@ -14,6 +14,7 @@ import { signUp } from '../../../actions/services';
 import { useRouter } from 'next/navigation';
 import { PROVIDERS } from '../../../../utils/constants';
 import { authClient } from '../../../../lib/auth-client';
+import { saveRegistrationDetails } from '@/lib/registration-details';
 
 const CreateAccount = () => {
   const [terms, setTerms] = React.useState(false);
@@ -49,6 +50,12 @@ const CreateAccount = () => {
         });
         return;
       }
+      saveRegistrationDetails({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        username: userName.trim(),
+        email: email.trim(),
+      });
       // Handle success — better-auth automatically sends the OTP email via
       // signUpEmail() when overrideDefaultEmailVerification: true, so no
       // manual sendVerificationEmail() call is needed here.
@@ -102,9 +109,9 @@ const CreateAccount = () => {
               {...register('firstName', { required: 'Please enter your first name.' })}
               className=' outline-[#9FD2E5] text-[#3e3d3d] font-normal text-sm border-1 border-[#D1D1D1] rounded-lg p-2 w-full'
             />
-            {errors.firstName && (
+            {errors?.firstName && (
               <p className='text-red-500 text-xs mt-1 absolute '>
-                {errors.firstName.message}
+                {errors.firstName.message as string}
               </p>
             )}
           </label>
@@ -117,7 +124,7 @@ const CreateAccount = () => {
             />
             {errors.lastName && (
               <p className='text-red-500 text-xs mt-1 absolute '>
-                {errors.lastName.message}
+                {errors.lastName.message as string}
               </p>
             )}
           </label>
@@ -145,7 +152,7 @@ const CreateAccount = () => {
           />
           {errors.userName && (
             <p className='text-red-500 text-xs mt-1 absolute '>
-              {errors.userName.message}
+              {errors.userName.message as string}
             </p>
           )}
         </label>
@@ -158,7 +165,9 @@ const CreateAccount = () => {
             className=' outline-[#9FD2E5] text-[#3e3d3d] font-normal text-sm border-1 border-[#D1D1D1] rounded-lg p-2 w-full'
           />
           {errors.email && (
-            <p className='text-red-500 text-xs mt-1 absolute '>{errors.email.message}</p>
+            <p className='text-red-500 text-xs mt-1 absolute '>
+              {errors.email.message as string}
+            </p>
           )}
         </label>
         <label className='w-full text-[#222222] text-base font-medium'>
@@ -196,7 +205,7 @@ const CreateAccount = () => {
           </span>
           {errors.password && (
             <p className='text-red-500 text-xs mt-1 absolute'>
-              {errors.password.message}
+              {errors.password.message as string}
             </p>
           )}
           {/* <b className='text-[#767676] font-normal p-0  text-sm'>
@@ -211,7 +220,10 @@ const CreateAccount = () => {
             onChange={() => setTerms(!terms)}
           />
           By creating account, I agree to Suuave <br className='lg:hidden' />
-          <Link href='/terms-of-service' className='text-[#035A7A] ml-10 lg:ml-0 cursor-pointer font-bold'>
+          <Link
+            href='/terms-of-service'
+            className='text-[#035A7A] ml-10 lg:ml-0 cursor-pointer font-bold'
+          >
             Terms of Service and Collaboration & Licensing Policy
           </Link>
         </span>
