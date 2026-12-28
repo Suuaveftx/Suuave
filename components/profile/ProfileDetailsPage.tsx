@@ -46,18 +46,19 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
 
   const router = useRouter();
   const pathname = usePathname();
+  const isEditPage =
+    pathname === '/artist-page/edit-profile' ||
+    pathname === '/fashion-designers/personal-details/edit';
 
   const { data: session, isPending: isSessionPending } = authClient.useSession();
-  const { data, isLoading, isError, error, refetch, isRefetching } = useGetProfile();
+  const { data, isLoading, isError, error, refetch, isRefetching } =
+    useGetProfile(isEditPage);
   const uploadMutation = useUploadFile();
   const updateMutation = useUpdateProfile();
   const updateImageMutation = useUpdateGeneralProfile();
   const isProfileNotFound =
-    isError && axios.isAxiosError(error) && error.response?.status === 404;
-  const profile = isProfileNotFound ? undefined : data?.data;
-  const isEditPage =
-    pathname === '/artist-page/edit-profile' ||
-    pathname === '/fashion-designers/personal-details/edit';
+    isEditPage && isError && axios.isAxiosError(error) && error.response?.status === 404;
+  const profile = isEditPage && !isProfileNotFound ? data?.data : undefined;
   const isEdit = isEditPage && !isProfileNotFound;
   const initializedNotFoundProfile = useRef(false);
   const accountUser = session?.user;
@@ -114,7 +115,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
   });
 
   useEffect(() => {
-    if (isProfileNotFound) {
+    if (!isEditPage || isProfileNotFound) {
       if (isSessionPending) return;
 
       if (!initializedNotFoundProfile.current) {
@@ -227,6 +228,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     accountPhone,
     accountUser,
     accountUsername,
+    isEditPage,
     isProfileNotFound,
     isSessionPending,
     methods,
@@ -255,11 +257,11 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
       const uploadedFile = await uploadMutation.mutateAsync({
         file,
         fileableType: 'profile',
-        fileableId: !isProfileNotFound ? profile.id : `${Date.now()}`,
+        fileableId: profile?.id || `${Date.now()}`,
       });
       uploadComplete = true;
       setPreview(uploadedFile.storage_url);
-      if (!isProfileNotFound) {
+      if (isEdit && profile) {
         await updateImageMutation.mutateAsync({ image: uploadedFile.storage_url });
       }
       addToast({
@@ -332,7 +334,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
         }),
       });
 
-      if (isProfileNotFound && preview) {
+      if (!isEdit && preview) {
         await updateImageMutation.mutateAsync({ image: preview });
       }
       clearRegistrationDetails();
@@ -357,10 +359,13 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
     }
   };
 
-  if (isLoading || (profile && !profileReady) || (isProfileNotFound && !profileReady)) {
+  if (
+    isEditPage &&
+    (isLoading || (profile && !profileReady) || (isProfileNotFound && !profileReady))
+  ) {
     return <ProfileSettingsSkeleton />;
   }
-  if (!isProfileNotFound && (isError || !profile)) {
+  if (isEditPage && !isProfileNotFound && (isError || !profile)) {
     return <ProfileError error={error} refetch={refetch} isRefetching={isRefetching} />;
   }
 
@@ -407,7 +412,7 @@ export default function ProfileDetailsPage({ role }: ProfileDetailsPageProps) {
                       setSelected={setSelected}
                       setHoveredField={setHoveredField}
                       isEdit={isEdit}
-                      isEmailDisabled={!!profile?.user?.email}
+                      // isEmailDisabled={!!profile?.user?.email}
                       onSubmit={handleProfileUpdate}
                       isSubmitting={updateMutation.isPending}
                     />

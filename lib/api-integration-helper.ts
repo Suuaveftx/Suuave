@@ -22,12 +22,13 @@ export default function useMutationWithInvalidation<TData, TVariables>(
   });
 }
 
-export function useGetProfile() {
+export function useGetProfile(enabled = true) {
   return useQuery({
     queryKey: profileQueryKey,
     queryFn: getProfile,
     staleTime: Infinity,
     gcTime: Infinity,
+    enabled,
   });
 }
 

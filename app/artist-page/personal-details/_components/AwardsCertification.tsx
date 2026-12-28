@@ -40,11 +40,6 @@ const AwardsCertification = ({
   const uploadMutation = useUploadFile();
   const deleteMutation = useDeleteArtistCertification();
 
-  const skipAwards = async () => {
-    setValue('awards', [], { shouldDirty: true, shouldValidate: true });
-    await onSubmit();
-  };
-
   const handleFileChange = async (index, e) => {
     const file = e.currentTarget.files?.[0];
     e.currentTarget.value = '';
@@ -404,16 +399,6 @@ const AwardsCertification = ({
                 Previous
               </button>
               <div className='flex flex-col md:flex-row items-center justify-center md:justify-end gap-3 w-full md:w-auto'>
-                <button
-                  type='button'
-                  onClick={skipAwards}
-                  disabled={
-                    isSubmitting || uploadingIndex !== null || deleteMutation.isPending
-                  }
-                  className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-2.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
-                >
-                  Skip
-                </button>
                 <Button
                   onPress={async () => {
                     const isValid = await trigger('awards');
