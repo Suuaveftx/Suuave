@@ -52,22 +52,24 @@ const ProfileForBrand = ({ role }: { role: Roles }) => {
     refetch: refetchBrandProfile,
     isRefetching: isRefetchingBrandProfile,
   } = useGetProfile();
-  const {
-    data: clientProfileData,
-    isLoading: loadingClientProfile,
-    isError: clientProfileError,
-    refetch: refetchClientProfile,
-    isRefetching: isRefetchingClientProfile,
-  } = useGetBrandProfileForArtist(clientProfileId);
+  // const {
+  //   data: clientProfileData,
+  //   isLoading: loadingClientProfile,
+  //   isError: clientProfileError,
+  //   refetch: refetchClientProfile,
+  //   isRefetching: isRefetchingClientProfile,
+  // } = useGetBrandProfileForArtist(clientProfileId);
 
   const isVisitor = role === Roles.brand ? false : true;
 
   const { data: reviewsData, isLoading: loadingReviews } = useGetReviews();
 
-  const loadingProfile = isVisitor ? loadingClientProfile : loadingBrandProfile;
+  const loadingProfile = loadingBrandProfile;
+  // const loadingProfile = isVisitor ? loadingClientProfile : loadingBrandProfile;
   const reviews = reviewsData?.data?.reviews || [];
   const reviewsMeta = reviewsData?.data?.meta;
-  const profile = isVisitor ? clientProfileData?.data : profileData?.data;
+  const profile = profileData?.data;
+  // const profile = isVisitor ? clientProfileData?.data : profileData?.data;
   const fullText = profile?.bio || '';
 
   useEffect(() => {
@@ -188,12 +190,16 @@ const ProfileForBrand = ({ role }: { role: Roles }) => {
       ? `${descriptionWords.slice(0, 30).join(' ')}...`
       : fullText;
 
-  if (brandProfileError || clientProfileError) {
+  if (brandProfileError) {
+    // if (brandProfileError || clientProfileError) {
     return (
       <ProfileError
-        error={isVisitor ? clientProfileError : brandProfileError}
-        refetch={isVisitor ? refetchClientProfile : refetchBrandProfile}
-        isRefetching={isVisitor ? isRefetchingClientProfile : isRefetchingBrandProfile}
+        error={brandProfileError}
+        // error={isVisitor ? clientProfileError : brandProfileError}
+        refetch={refetchBrandProfile}
+        // refetch={isVisitor ? refetchClientProfile : refetchBrandProfile}
+        isRefetching={isRefetchingBrandProfile}
+        // isRefetching={isVisitor ? isRefetchingClientProfile : isRefetchingBrandProfile}
       />
     );
   }
