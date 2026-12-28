@@ -30,10 +30,10 @@ const AccountSettingsDetails = () => {
     onOpenChange();
   };
 
-  const { data: profileData, isLoading: loadingProfile } = useGetProfile();
+  const { data: profileData } = useGetProfile();
   const user = profileData?.data?.user;
   const role = user?.role;
-  const phoneWithAsterisks = profileData.data?.phone?.replace(
+  const phoneWithAsterisks = profileData?.data?.phone?.replace(
     /^(?:\+?234|0)?(\d{4})\d{3}(\d{3})$/,
     '+234-$1***$2'
   );
@@ -55,13 +55,13 @@ const AccountSettingsDetails = () => {
             <div className='flex items-center gap-2'>
               <span className='text-sm text-[#767676] w-16'>Name -</span>
               <span className='text-sm font-semibold text-[#222222]'>
-                {user.name || 'N/A'}
+                {user?.name || 'N/A'}
               </span>
             </div>
             <div className='flex items-center gap-2'>
               <span className='text-sm text-[#767676] w-16'>Email -</span>
               <span className='text-sm font-semibold text-[#222222]'>
-                {user.email || 'N/A'}
+                {user?.email || 'N/A'}
               </span>
             </div>
             <div className='flex items-center gap-2'>
