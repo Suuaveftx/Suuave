@@ -26,14 +26,13 @@ import { IoMail } from 'react-icons/io5';
 import { Bell, ChevronDown } from 'lucide-react';
 import Notification from '../Notification';
 import Link2 from 'next/link';
-import { signOut } from '../../../actions/services';
-import { useRouter } from 'next/navigation';
 import { LuCircleUser } from 'react-icons/lu';
 import { TbSettings, TbLogout2 } from 'react-icons/tb';
 import { HiOutlinePhone } from 'react-icons/hi';
 import { ClipboardList, PenTool, Briefcase, FileSignature, Layers } from 'lucide-react';
 import { useTour } from '@/components/tour/ProductTour';
 import { useGetProfile } from '@/lib/api-integration-helper';
+import { useLogoutConfirmation } from '@/hooks/useLogoutConfirmation';
 
 const FashionDesignerHeader = () => {
   const menuItems = [
@@ -43,8 +42,8 @@ const FashionDesignerHeader = () => {
     { label: 'My Collections', href: '/fashion-designers/my-collection', icon: Layers },
   ];
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-  const router = useRouter();
   const { active, stepIndex } = useTour();
+  const { requestLogout, logoutConfirmationModal } = useLogoutConfirmation();
 
   // Auto-open hamburger for mobile tour steps 6–8 (Projects, Contracts, Collections)
   React.useEffect(() => {
@@ -69,11 +68,6 @@ const FashionDesignerHeader = () => {
   React.useEffect(() => {
     if (!active) setIsMenuOpen(false);
   }, [active]);
-
-  const handleLogout = async () => {
-    await signOut();
-    router.push('/auth/login');
-  };
 
   React.useEffect(() => {
     if (isMenuOpen) {
@@ -226,7 +220,7 @@ const FashionDesignerHeader = () => {
                   key='logout'
                   className='text-danger'
                   color='danger'
-                  onPress={handleLogout}
+                  onPress={requestLogout}
                 >
                   Logout
                 </DropdownItem>
@@ -308,6 +302,7 @@ const FashionDesignerHeader = () => {
           My Collections
         </Link2>
       </div>
+      {logoutConfirmationModal}
     </>
   );
 };

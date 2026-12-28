@@ -2,7 +2,6 @@ import React, { Dispatch, SetStateAction, useState } from 'react';
 import { X, Plus, LoaderCircle } from 'lucide-react';
 import { addToast, Button, Input as HeroInput, useDisclosure } from '@heroui/react';
 import { useFormContext, useFieldArray } from 'react-hook-form';
-import { useRouter } from 'next/navigation';
 import FormLabel from '@/components/ui/FormLabel';
 import Image from 'next/image';
 import { useDeleteArtistCertification } from '../queries/artist-profile-queries';
@@ -28,7 +27,6 @@ const AwardsCertification = ({
   onSubmit,
   isSubmitting = false,
 }: AwardsCertificationPropType) => {
-  const router = useRouter();
   const { control, register, trigger, setValue, getValues, watch } = useFormContext();
   const { fields, append, remove } = useFieldArray({
     control,
@@ -41,6 +39,11 @@ const AwardsCertification = ({
   const deleteModal = useDisclosure();
   const uploadMutation = useUploadFile();
   const deleteMutation = useDeleteArtistCertification();
+
+  const skipAwards = async () => {
+    setValue('awards', [], { shouldDirty: true, shouldValidate: true });
+    await onSubmit();
+  };
 
   const handleFileChange = async (index, e) => {
     const file = e.currentTarget.files?.[0];
@@ -141,7 +144,7 @@ const AwardsCertification = ({
             Awards/Certifications
           </h1>
           <p className='text-[#767676] font-normal text-base mt-1'>
-            Add any relevant awards or certifications.
+            Add any relevant awards or certifications (optional).
           </p>
         </div>
         <button
@@ -183,7 +186,7 @@ const AwardsCertification = ({
               onMouseLeave={() => setHoveredField(null)}
             >
               <FormLabel
-                required
+                required={false}
                 htmlFor={`awardName-${index}`}
                 text='Name Of Award/Certificate'
               />
@@ -207,7 +210,7 @@ const AwardsCertification = ({
               onMouseLeave={() => setHoveredField(null)}
             >
               <FormLabel
-                required
+                required={false}
                 htmlFor={`issuedBy-${index}`}
                 text='Awarded/Issued By'
               />
@@ -233,7 +236,7 @@ const AwardsCertification = ({
               <FormLabel
                 required={false}
                 htmlFor={`cert-${index}`}
-                text='Upload Certificate/Award (Optional)'
+                text='Upload Certificate/Award'
               />
               <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
                 {watchedAwards[index]?.previews?.map((src, pi) => (
@@ -401,15 +404,16 @@ const AwardsCertification = ({
                 Previous
               </button>
               <div className='flex flex-col md:flex-row items-center justify-center md:justify-end gap-3 w-full md:w-auto'>
-                {/* <button
-                  onClick={() => router.push('/artist-page/project-page')}
-                  className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-2.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
+                <button
+                  type='button'
+                  onClick={skipAwards}
                   disabled={
                     isSubmitting || uploadingIndex !== null || deleteMutation.isPending
                   }
+                  className='flex items-center justify-center w-full md:w-auto bg-transparent border border-[#3A98BB] text-[#3A98BB] font-semibold rounded-[40px] px-12 py-2.5 hover:bg-[#EAF9FF] transition-colors shadow-none'
                 >
                   Skip
-                </button> */}
+                </button>
                 <Button
                   onPress={async () => {
                     const isValid = await trigger('awards');

@@ -4,11 +4,10 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { resetPassword, signOut } from '../../../actions/services';
+import { resetPassword } from '../../../actions/services';
 import { addToast, Button } from '@heroui/react';
 import { useAppStore } from '@/store';
-import { useRouter } from 'next/navigation';
-import { authClient } from '../../../../lib/auth-client';
+import { logoutAndClearUserData } from '@/lib/logout';
 
 const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState('');
@@ -17,7 +16,6 @@ const ResetPassword = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const requestForgotPasswordEmail = useAppStore(
     (state) => state.requestForgotPasswordEmail
@@ -55,9 +53,13 @@ const ResetPassword = () => {
         color: 'secondary',
       });
 
-      await signOut();
-      router.push('/auth/login');
+      await logoutAndClearUserData();
     } catch (error) {
+      addToast({
+        title: 'Unable to complete request',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        color: 'danger',
+      });
     } finally {
       setLoading(false);
     }

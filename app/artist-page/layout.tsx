@@ -19,6 +19,7 @@ export default function ArtistPageLayout({ children }) {
   const isOnboarding = ARTIST_ONBOARDING_ROUTES.some((route) =>
     pathname.startsWith(route)
   );
+  const showNavbar = !isOnboarding || pathname === '/artist-page/edit-profile';
 
   if (usesSelfLayout) {
     return children;
@@ -29,10 +30,10 @@ export default function ArtistPageLayout({ children }) {
       <div className={SECTION_SHELL_CLASS}>
         {/* Conditionally hide Navbar on mobile for specific routes */}
         <div className={pathname.includes('-contract-information') ? "hidden lg:block" : ""}>
-          {!isOnboarding && <ArtistNavbar />}
+          {showNavbar && <ArtistNavbar />}
         </div>
         <SectionMain
-          withNavbarOffset={!isOnboarding}
+          withNavbarOffset={showNavbar}
           fontClass='font-proximanova'
         >
           {children}

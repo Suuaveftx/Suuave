@@ -8,7 +8,7 @@ export default function ProfileError({ error, refetch, isRefetching = false }) {
       <div className='mx-auto h-full max-w-4xl rounded-2xl border border-[#DEDEDE] bg-[#FAFAFA] p-6 flex flex-col justify-center items-center'>
         <CircleOff size={56} />
         <h1 className='text-xl font-semibold text-[#222222] mt-5 lg:text-2xl'>
-          Unable to load your profile
+          Unable to load the requested profile
         </h1>
 
         {refetch && (

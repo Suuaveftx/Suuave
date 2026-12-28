@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import {
   Button,
@@ -21,16 +23,10 @@ import CustomButton from '../../../components/CustomButton';
 import Link from 'next/link';
 import Notification from './Notification';
 
-import { useRouter } from 'next/navigation';
-import { signOut } from '../../actions/services';
+import { useLogoutConfirmation } from '@/hooks/useLogoutConfirmation';
 
 export function UserActions() {
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await signOut();
-    router.push('/auth/login');
-  };
+  const { requestLogout, logoutConfirmationModal } = useLogoutConfirmation();
   return (
     <div className='flex items-center gap-6 font-satoshi'>
       {/* <Button className="bg-[#A0D3E8] text-[#007B7F] font-bold hover:bg-[#007B7F] hover:text-white transition-colors shadow-[0px_2px_4px_rgba(0,0,0,0.1)] rounded-lg">
@@ -86,7 +82,7 @@ export function UserActions() {
                 color='success'
                 size='sm'
               />
-              <ChevronDown fill='currentColor' size={14} />
+              <ChevronDown fill='currentColor' size={14} height={14} width={14} />
             </button>
           </DropdownTrigger>
           <DropdownMenu aria-label='User actions'>
@@ -128,13 +124,14 @@ export function UserActions() {
               key='logout'
               className='text-danger'
               color='danger'
-              onPress={handleLogout}
+              onPress={requestLogout}
             >
               Logout
             </DropdownItem>
           </DropdownMenu>
         </Dropdown>
       </div>
+      {logoutConfirmationModal}
     </div>
   );
 }
